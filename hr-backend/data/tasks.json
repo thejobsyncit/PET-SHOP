@@ -1,0 +1,32 @@
+[
+  {
+    "id": "task_001",
+    "title": "Review employee onboarding verification for new Application Support staff",
+    "priority": "High Priority",
+    "assignedTo": "Application Support",
+    "status": "Pending",
+    "completed": false,
+    "dueDate": "2026-11-29",
+    "createdAt": "2026-11-29T15:53:29.945Z"
+  },
+  {
+    "id": "task_002",
+    "title": "Run weekly database indexing check and verify CRM API response times",
+    "priority": "Medium Priority",
+    "assignedTo": "Developer",
+    "status": "Pending",
+    "completed": false,
+    "dueDate": "2026-11-29",
+    "createdAt": "2026-11-29T15:53:29.945Z"
+  },
+  {
+    "id": "task_003",
+    "title": "Check pending leave approvals and notify department heads",
+    "priority": "Medium Priority",
+    "assignedTo": "HR",
+    "status": "Completed",
+    "completed": true,
+    "dueDate": "2026-11-29",
+    "createdAt": "2026-11-29T15:53:29.945Z"
+  }
+]

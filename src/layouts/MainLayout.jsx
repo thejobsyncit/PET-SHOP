@@ -29,10 +29,9 @@ const MainLayout = () => {
       localStorage.removeItem('pawora_active_service_pass');
     } catch (_) {}
 
-    // Check local token or saved user session and trigger profile load
+    // Check local token and trigger profile load only when an active token exists
     const token = localStorage.getItem('joshpetshub_token');
-    const user = localStorage.getItem('joshpetshub_user');
-    if (token || user) {
+    if (token && token !== 'null' && token !== 'undefined') {
       dispatch(fetchProfile());
     }
   }, [dispatch]);

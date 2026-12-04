@@ -386,6 +386,10 @@ export const completeProviderProfile = async (req, res) => {
     const providers = loadDiskServiceProviders();
     const pIdx = providers.findIndex(u => (userId && (u._id === userId || u.id === userId)) || (email && u.email && u.email.toLowerCase() === email));
 
+    const existingRecord = (idx >= 0 ? users[idx] : null) || (pIdx >= 0 ? providers[pIdx] : null) || req.user || {};
+    const validIncomingDoc = govtProofDoc && govtProofDoc !== 'uploaded_doc_ref' ? govtProofDoc : null;
+    const preservedDoc = validIncomingDoc || existingRecord.govtProofDoc || existingRecord.govt_proof_doc || null;
+
     const completedProfile = {
       businessName: effectiveBusinessName,
       name: effectiveName,
@@ -399,9 +403,10 @@ export const completeProviderProfile = async (req, res) => {
       city: (city || '').trim(),
       address: effectiveAddress,
       streetAddress: effectiveAddress,
-      govtProofType: (govtProofType || '').trim(),
-      govtProofNumber: (govtProofNumber || '').trim(),
-      govtProofDoc: govtProofDoc || null,
+      govtProofType: (govtProofType || existingRecord.govtProofType || '').trim(),
+      govtProofNumber: (govtProofNumber || existingRecord.govtProofNumber || '').trim(),
+      govtProofDoc: preservedDoc,
+      govt_proof_doc: preservedDoc,
       experienceYears: Number(experienceYears || experience) || 1,
       experience: Number(experienceYears || experience) || 1,
       bio: bio.trim(),
@@ -491,12 +496,27 @@ export const completeProviderProfile = async (req, res) => {
         location: completedProfile.location,
         govt_proof_type: completedProfile.govtProofType,
         govt_proof_number: completedProfile.govtProofNumber,
+        govt_proof_doc: completedProfile.govtProofDoc,
         bio: completedProfile.bio,
         avatar: completedProfile.avatar,
         is_profile_complete: true
       }).eq('email', email)
         .then(() => {})
         .catch(sbErr => console.warn('Supabase profile sync notice:', sbErr.message));
+
+      supabase.from('service_providers').update({
+        business_name: completedProfile.businessName,
+        name: completedProfile.name,
+        mobile: completedProfile.mobile,
+        location: completedProfile.location,
+        govt_proof_type: completedProfile.govtProofType,
+        govt_proof_number: completedProfile.govtProofNumber,
+        govt_proof_doc: completedProfile.govtProofDoc,
+        bio: completedProfile.bio,
+        is_profile_complete: true
+      }).eq('email', email)
+        .then(() => {})
+        .catch(() => {});
     }
 
     // Return sanitized user with full updated profile details
@@ -795,9 +815,26 @@ export const verifySubscriptionPayment = async (req, res) => {
     if (pIdx >= 0) {
       providers[pIdx] = {
         ...providers[pIdx],
+        govtProofType: providers[pIdx].govtProofType || targetUser.govtProofType || null,
+        govtProofNumber: providers[pIdx].govtProofNumber || targetUser.govtProofNumber || null,
+        govtProofDoc: providers[pIdx].govtProofDoc || providers[pIdx].govt_proof_doc || targetUser.govtProofDoc || targetUser.govt_proof_doc || null,
+        verificationStatus: providers[pIdx].verificationStatus || targetUser.verificationStatus || 'Pending',
+        verification_status: providers[pIdx].verification_status || targetUser.verification_status || 'Pending',
         subscription: subscriptionRecord,
         subscriptionHistory: targetUser.subscriptionHistory
       };
+      saveDiskServiceProviders(providers);
+    } else if ((targetUser?.role || '').toUpperCase() === 'SERVICE_PROVIDER') {
+      providers.push({
+        ...targetUser,
+        id: targetUser.id || targetUser._id || userId,
+        _id: targetUser._id || targetUser.id || userId,
+        verificationStatus: targetUser.verificationStatus || targetUser.verification_status || 'Pending',
+        verification_status: targetUser.verification_status || targetUser.verificationStatus || 'Pending',
+        isVerified: (targetUser.verificationStatus || targetUser.verification_status) === 'Verified',
+        subscription: subscriptionRecord,
+        subscriptionHistory: targetUser.subscriptionHistory
+      });
       saveDiskServiceProviders(providers);
     }
 
@@ -823,7 +860,19 @@ export const verifySubscriptionPayment = async (req, res) => {
           subscription: subscriptionRecord
         }).eq('id', targetUser.id || userId);
       } catch (sbErr) {
-        console.warn('Supabase subscription update notice:', sbErr.message);
+        console.warn('Supabase users subscription update notice:', sbErr.message);
+      }
+      try {
+        await supabase.from('service_providers').update({
+          subscription: subscriptionRecord
+        }).eq('id', targetUser.id || userId);
+        if (email) {
+          await supabase.from('service_providers').update({
+            subscription: subscriptionRecord
+          }).ilike('email', email);
+        }
+      } catch (sbProvErr) {
+        console.warn('Supabase service_providers subscription update notice:', sbProvErr.message);
       }
     }
 
@@ -839,6 +888,12 @@ export const verifySubscriptionPayment = async (req, res) => {
         email: targetUser.email,
         role: targetUser.role || 'SERVICE_PROVIDER',
         serviceCategory: targetUser.serviceCategory || targetUser.service_category || '',
+        verificationStatus: targetUser.verificationStatus || targetUser.verification_status || 'Pending',
+        verification_status: targetUser.verification_status || targetUser.verificationStatus || 'Pending',
+        isVerified: (targetUser.verificationStatus || targetUser.verification_status) === 'Verified',
+        govtProofType: targetUser.govtProofType || targetUser.govt_proof_type || null,
+        govtProofNumber: targetUser.govtProofNumber || targetUser.govt_proof_number || null,
+        govtProofDoc: targetUser.govtProofDoc || targetUser.govt_proof_doc || null,
         isProfileComplete: true,
         subscription: subscriptionRecord
       }

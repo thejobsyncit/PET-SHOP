@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { 
   ArrowLeft, MapPin, Phone, MessageSquare, ShieldCheck, 
@@ -19,6 +19,7 @@ import SharedItemAuthGate from '../../components/ui/SharedItemAuthGate.jsx';
 const PetClassifiedDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
   const { isAuthenticated, user } = useSelector((state) => state.auth);
   const wishlistItems = useSelector((state) => state.wishlist?.items || []);
@@ -55,14 +56,18 @@ const PetClassifiedDetail = () => {
   const loadPetDetail = async () => {
     setLoading(true);
     try {
-      // First try local store / defaults for instant response
-      let found = getPetListingById(id);
+      // First try navigation state or local store / defaults for instant response
+      let found = location.state?.listing || getPetListingById(id);
 
       // Also try API in case it was saved on server
       try {
         const data = await apiRequest(`/listings/${id}`);
         if (data && data.success && data.listing) {
           found = data.listing;
+        } else if (data && data.success && Array.isArray(data.listings)) {
+          const searchId = (id || '').toString().trim().toLowerCase();
+          const matched = data.listings.find(p => (p._id || p.id || '').toString().toLowerCase() === searchId);
+          if (matched) found = matched;
         }
       } catch (_) {}
 

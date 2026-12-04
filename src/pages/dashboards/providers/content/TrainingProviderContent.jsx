@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import ProviderWalletPayoutView from '../../../../components/dashboards/ProviderWalletPayoutView.jsx';
 import ProviderReviewsView from '../../../../components/dashboards/ProviderReviewsView.jsx';
 import { apiRequest } from '../../../../services/api.js';
+import { guardProviderVerifiedAction } from '../../../../utils/providerVerification.js';
 import { 
   getStoredTrainingProviders,
   getProviderTrainingService,
@@ -212,6 +213,7 @@ const TrainingProviderContent = ({ activeTab, user, subscription, onOpenSubscrip
   // Handle Save / Update Service
   const handleSaveService = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'post or update training services')) return;
     if (!serviceForm.name.trim()) {
       toast.error('Please enter your training academy / business name');
       return;
@@ -268,6 +270,7 @@ const TrainingProviderContent = ({ activeTab, user, subscription, onOpenSubscrip
 
   // Add Package row in form
   const handleAddPackage = () => {
+    if (!guardProviderVerifiedAction(user, 'add training packages')) return;
     setServiceForm(prev => ({
       ...prev,
       packages: [
@@ -514,6 +517,7 @@ const formatSessionDate = (rawDate) => {
 
   const handleCreateCourse = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'publish training courses')) return;
     if (!newCourse.name.trim()) {
       toast.error('Please enter a course name');
       return;

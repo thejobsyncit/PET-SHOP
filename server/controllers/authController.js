@@ -797,7 +797,7 @@ export const isEmailAlreadyRegistered = async (rawEmail) => {
 export const registerUser = async (req, res) => {
   const {
     name, email, password, mobile, mobileCountryCode, whatsapp, whatsappNumber, whatsappCountryCode,
-    role, location, serviceCategory,
+    role, location, serviceCategory, purpose,
     businessName, govtProofType, govtProofNumber, govtProofDoc,
     shelterCapacity, bio
   } = req.body;
@@ -853,6 +853,7 @@ export const registerUser = async (req, res) => {
 
     const generatedId = (typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : ('user_' + Date.now());
     const resolvedWhatsapp = (whatsapp || whatsappNumber || mobile || '').toString().trim() || null;
+    const nowIso = new Date().toISOString();
     let userObj = {
       _id: generatedId,
       id: generatedId,
@@ -866,9 +867,12 @@ export const registerUser = async (req, res) => {
       whatsappNumber: resolvedWhatsapp,
       whatsappCountryCode: whatsappCountryCode || '+91',
       role: safeRole,
+      purpose: purpose || null,
       location: location || null,
       serviceCategory: serviceCategory || null,
       service_category: serviceCategory || null,
+      createdAt: nowIso,
+      created_at: nowIso,
       businessName: businessName || name,
       business_name: businessName || name,
       govtProofType: govtProofType || 'AWBI / NGO Registration Certificate',
@@ -1486,11 +1490,11 @@ export const updateUserProfile = async (req, res) => {
         if (targetPassword === currentPassword) {
           return res.status(400).json({ success: false, message: 'New password cannot be the same as your current password' });
         }
-        if (targetPassword.length < 6) {
-          return res.status(400).json({ success: false, message: 'New password must be at least 6 characters long' });
+        if (targetPassword.length < 8) {
+          return res.status(400).json({ success: false, message: 'New password must be at least 8 characters long' });
         }
-        if (targetPassword.length > 10) {
-          return res.status(400).json({ success: false, message: 'New password total length must not exceed 10 characters' });
+        if (targetPassword.length > 32) {
+          return res.status(400).json({ success: false, message: 'New password total length must not exceed 32 characters' });
         }
         if (!/[A-Z]/.test(targetPassword)) {
           return res.status(400).json({ success: false, message: 'New password must contain at least 1 capital letter (A-Z)' });
@@ -1743,8 +1747,10 @@ export const removeAddress = async (req, res) => {
 // @route   POST /api/auth/logout
 // @access  Public
 export const logoutUser = async (req, res) => {
+  res.clearCookie('joshpetshub_token', { path: '/' });
   res.cookie('joshpetshub_token', '', {
     httpOnly: true,
+    path: '/',
     expires: new Date(0),
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production'

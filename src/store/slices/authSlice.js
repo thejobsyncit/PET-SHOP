@@ -5,10 +5,10 @@ export const sanitizeUserForStorage = (user) => {
   if (copy.govtProofDoc && typeof copy.govtProofDoc === 'string' && copy.govtProofDoc.length > 500) {
     copy.govtProofDoc = 'uploaded_doc_ref';
   }
-  if (copy.avatar && typeof copy.avatar === 'string' && copy.avatar.length > 2500000) {
+  if (copy.avatar && typeof copy.avatar === 'string' && copy.avatar.length > 150000) {
     copy.avatar = '';
   }
-  if (copy.profilePicture && typeof copy.profilePicture === 'string' && copy.profilePicture.length > 2500000) {
+  if (copy.profilePicture && typeof copy.profilePicture === 'string' && copy.profilePicture.length > 150000) {
     copy.profilePicture = '';
   }
   return copy;
@@ -645,6 +645,9 @@ export const login = createAsyncThunk('auth/login', async (credentials, thunkAPI
 export const fetchProfile = createAsyncThunk('auth/fetchProfile', async (_, thunkAPI) => {
   try {
     const token = localStorage.getItem('joshpetshub_token');
+    if (!token || token === 'undefined' || token === 'null') {
+      return { user: null };
+    }
     const saved = getInitialUser();
     const existingMembership = saved?.serviceMembership || readPersistedMembership(saved);
     
@@ -729,7 +732,14 @@ export const fetchProfile = createAsyncThunk('auth/fetchProfile', async (_, thun
             vehicleTypes: data.user.vehicleTypes || (sameUserSaved ? saved?.vehicleTypes : '') || '',
             addresses: userAddresses,
             serviceMembership: data.user.serviceMembership || existingMembership || null,
-            subscription: data.user.subscription || (sameUserSaved ? saved?.subscription : null) || null,
+            subscription: (() => {
+              const incSub = data.user.subscription;
+              const savSub = sameUserSaved ? saved?.subscription : null;
+              if (savSub?.status === 'ACTIVE' && (!incSub || incSub.status === 'EXPIRED' || new Date(savSub.paidAt || 0) > new Date(incSub.paidAt || 0))) {
+                return savSub;
+              }
+              return incSub || savSub || null;
+            })(),
             isProfileComplete: Boolean(data.user.isProfileComplete || (sameUserSaved ? saved?.isProfileComplete : false))
           };
           safeSetItem('joshpetshub_user', JSON.stringify(sanitizeUserForStorage(finalUser)));
@@ -1267,6 +1277,7 @@ const isValidToken = savedToken && savedToken !== 'undefined' && savedToken !== 
 const initialState = {
   token: isValidToken ? savedToken : null,
   isAuthenticated: Boolean(initialUser && isValidToken),
+  isRestoringSession: Boolean(isValidToken && !initialUser),
   user: isValidToken ? initialUser : null,
   isGuestPreview: Boolean(isGuestPreview),
   loading: false,
@@ -1455,6 +1466,12 @@ const authSlice = createSlice({
 
       localStorage.removeItem('joshpetshub_token');
       localStorage.removeItem('joshpetshub_user');
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem('joshpetshub_token');
+          sessionStorage.removeItem('joshpetshub_user');
+        }
+      } catch (_) {}
       safeRemoveItem('pawora_user_membership');
       localStorage.removeItem('pawora_user_membership');
       if (userEmail) {
@@ -1464,6 +1481,7 @@ const authSlice = createSlice({
       try {
         if (typeof sessionStorage !== 'undefined') {
           sessionStorage.removeItem('pawora_user_membership');
+          sessionStorage.setItem('joshpetshub_just_logged_out', '1');
         }
         deleteCookie('pawora_user_membership');
       } catch (_) {}
@@ -1497,6 +1515,7 @@ const authSlice = createSlice({
       }
       state.token = null;
       state.isAuthenticated = false;
+      state.isRestoringSession = false;
       state.user = null;
       state.error = null;
     },
@@ -1575,6 +1594,12 @@ const authSlice = createSlice({
           subscription: null
         };
         try {
+          safeSetItem('joshpetshub_user', JSON.stringify(sanitizeUserForStorage(state.user)));
+          const regEmail = (state.user?.email || '').trim().toLowerCase();
+          if (regEmail) {
+            safeRemoveItem(`pawora_user_membership_${regEmail}`);
+            localStorage.removeItem(`pawora_user_membership_${regEmail}`);
+          }
           safeRemoveItem('pawora_user_membership');
           localStorage.removeItem('pawora_user_membership');
           if (typeof sessionStorage !== 'undefined') {
@@ -1766,12 +1791,15 @@ const authSlice = createSlice({
           safeRemoveItem('joshpetshub_addresses_backup');
           try { localStorage.removeItem('joshpetshub_addresses_backup'); } catch(_) {}
           state.isAuthenticated = true;
+          state.isRestoringSession = false;
         } else if (!state.user) {
           state.isAuthenticated = false;
+          state.isRestoringSession = false;
         }
       })
       .addCase(fetchProfile.rejected, (state, action) => {
         state.loading = false;
+        state.isRestoringSession = false;
         state.error = action.payload;
         // Never log user out on profile fetch error if user is already saved
         if (state.user) {
@@ -1886,7 +1914,11 @@ const authSlice = createSlice({
             // Subscription & Profile Flow
       .addCase(fetchSubscriptionStatus.fulfilled, (state, action) => {
         if (state.user && action.payload) {
-          const updatedSub = action.payload.subscription || state.user.subscription || null;
+          const incSub = action.payload.subscription || null;
+          const curSub = state.user.subscription || null;
+          const updatedSub = (curSub?.status === 'ACTIVE' && (!incSub || incSub.status === 'EXPIRED' || new Date(curSub.paidAt || 0) > new Date(incSub.paidAt || 0)))
+            ? curSub
+            : (incSub || curSub || null);
           const isComplete = action.payload.isProfileComplete !== undefined ? action.payload.isProfileComplete : state.user.isProfileComplete;
           state.user = {
             ...state.user,

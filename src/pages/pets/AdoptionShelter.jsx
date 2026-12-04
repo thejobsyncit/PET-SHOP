@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import { toggleWishlistAPI, getWishlistItemIdStr } from '../../store/slices/wishlistSlice.js';
 import {
   INDIAN_STATES_CITIES,
+  getCitiesForState,
   POPULAR_BREEDS,
   CATEGORY_BREEDS,
   getStoredAdoptionPets,
@@ -284,7 +285,7 @@ const AdoptionShelter = () => {
 
   // Available Cities based on State (with 'Cities and Districts' as default option)
   const availableCities = useMemo(() => {
-    const list = INDIAN_STATES_CITIES[selectedState] || ['All Cities'];
+    const list = getCitiesForState(selectedState);
     return list.map((c) => (c === 'All Cities' ? 'Cities and Districts' : c));
   }, [selectedState]);
   const newPetAvailableCities = INDIAN_STATES_CITIES[newPetState] || ['Bangalore'];

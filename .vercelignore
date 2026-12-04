@@ -1,0 +1,15 @@
+# Exclude root backend services, local data, secrets, and internal reports from frontend Vercel deployments
+/server/
+/hr-backend/
+/services/
+/server_data/
+/database/
+/scripts/
+/tests/
+/scratch/
+/archify/
+/.agents/
+/.env
+/.env.*
+/daily_report_*.md
+/*.md

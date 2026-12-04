@@ -8,7 +8,7 @@ import {
   UserCheck, IndianRupee, Tag, FileText, ChevronDown, Check, Lock,
   Stethoscope, Truck, Package, ShieldCheck, Megaphone, BookOpen,
   Bell, CheckCircle2, RotateCcw, Play, CheckCheck, TrendingUp,
-  Building, Cookie, Landmark, Trash, Menu, CreditCard, Wallet
+  Building, Cookie, Landmark, Trash, Menu, CreditCard, Wallet, ListTodo, BarChart3, Settings
 } from 'lucide-react';
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import toast from 'react-hot-toast';
 import { apiRequest } from '../../services/api.js';
+import { hrApiRequest } from '../../services/hrApi.js';
 import { setAuthenticatedUser, logout } from '../../store/slices/authSlice.js';
 
 // Department Modular Components
@@ -37,6 +38,16 @@ import SuperAdminSubscriptionPlansView from '../../components/dashboards/SuperAd
 import CouponsManagerView from '../../components/dashboards/CouponsManagerView.jsx';
 import BlogsManagerView from '../../components/dashboards/BlogsManagerView.jsx';
 import SuperAdminPlatformWalletView from '../../components/dashboards/SuperAdminPlatformWalletView.jsx';
+import SuperAdminPayrollView from '../../components/payroll/SuperAdminPayrollView.jsx';
+import SuperAdminEmployeesView from '../../components/dashboards/SuperAdminEmployeesView.jsx';
+import SuperAdminAttendanceView from '../../components/dashboards/SuperAdminAttendanceView.jsx';
+import CrmLeaveManagementView from '../../components/crm/CrmLeaveManagementView.jsx';
+import CrmWorkReportView from '../../components/crm/CrmWorkReportView.jsx';
+import CrmNotificationCenterView from '../../components/crm/CrmNotificationCenterView.jsx';
+import DailyFollowUpTasksWidget from '../../components/crm/DailyFollowUpTasksWidget.jsx';
+import MarketingRegistrationStatsView from '../../components/crm/MarketingRegistrationStatsView.jsx';
+import FinanceAnalyticsView from '../../components/crm/FinanceAnalyticsView.jsx';
+import ProfileSettingsView from '../../components/common/ProfileSettingsView.jsx';
 
 const CRM_TOKEN_KEY = 'joshpetshub_crm_token';
 const CRM_USER_KEY = 'joshpetshub_crm_user';
@@ -45,21 +56,16 @@ const COLORS = ['#1D3B2E', '#7CA085', '#C2D3C6', '#A1C0AA', '#DFE5DF'];
 // The 7 Active Department Manager Roles + Super Admin (Phase 1 & 2 Aligned)
 const PRESET_MANAGERS = [
   { role: 'Super Admin', email: 'superadmin@joshpetshub.com', pass: 'SuperAdmin@123', color: '#D4AF37', dept: 'Executive Command' },
-  { role: 'Admin', email: 'admin.crm@joshpetshub.com', pass: 'CrmAdmin@123', color: '#0F2E23', dept: 'Operations & Administration' },
-  { role: 'Admin (Master)', email: 'admin@joshpetshub.com', pass: 'Admin@123', color: '#0F2E23', dept: 'Administration' },
   { role: 'Customer Support Manager', email: 'support.mgr@joshpetshub.com', pass: 'CrmSupport@123', color: '#0284C7', dept: 'Customer Support' },
   { role: 'Service Operations Manager', email: 'service.ops@joshpetshub.com', pass: 'CrmOps@123', color: '#059669', dept: 'Service Operations' },
   { role: 'Finance Manager', email: 'finance.mgr@joshpetshub.com', pass: 'CrmFinance@123', color: '#10B981', dept: 'Finance & Accounts' },
   { role: 'Provider Relations Manager', email: 'providers.mgr@joshpetshub.com', pass: 'CrmPartner@123', color: '#8B5CF6', dept: 'Provider Relations' },
-  { role: 'Marketing Manager', email: 'marketing.mgr@joshpetshub.com', pass: 'CrmMarketing@123', color: '#EC4899', dept: 'Marketing & Growth' },
-  { role: 'Quality & Compliance Manager', email: 'compliance.mgr@joshpetshub.com', pass: 'CrmQuality@123', color: '#6366F1', dept: 'Quality & Compliance' }
+  { role: 'Marketing Manager', email: 'marketing.mgr@joshpetshub.com', pass: 'CrmMarketing@123', color: '#EC4899', dept: 'Marketing & Growth' }
 ];
 
 // Customer Support Department Complete Hierarchy (One-Tap Test Accounts)
 const PRESET_SUPPORT_ROSTER = [
   { role: 'Customer Support Manager (Head)', name: 'Kavya Menon', email: 'support.mgr@joshpetshub.com', pass: 'CrmSupport@123', color: '#0284C7' },
-  { role: 'Customer Support Team Lead', name: 'Arun Patel', email: 'support.lead@joshpetshub.com', pass: 'CrmTeamLead@123', color: '#0284C7' },
-  { role: 'Customer Support Executive', name: 'Neha Bhatt', email: 'support.exec@joshpetshub.com', pass: 'CrmSupportExec@123', color: '#0284C7' },
   { role: 'Email Support Executive', name: 'Pooja Sharma', email: 'email.support@joshpetshub.com', pass: 'CrmEmailExec@123', color: '#0284C7' },
   { role: 'Call Support Executive', name: 'Vikram Singh', email: 'call.support@joshpetshub.com', pass: 'CrmCallExec@123', color: '#0284C7' }
 ];
@@ -68,12 +74,20 @@ const CrmPortal = () => {
   const dispatch = useDispatch();
   const { user: reduxUser, isAuthenticated: reduxAuth } = useSelector((state) => state.auth);
 
-  // Authentication State
+  // Authentication State (Per-tab sessionStorage prioritized so multi-tab role logins never collide on refresh)
   const [crmToken, setCrmToken] = useState(() => {
-    try { return localStorage.getItem(CRM_TOKEN_KEY) || null; } catch { return null; }
+    try {
+      const tabTok = sessionStorage.getItem(CRM_TOKEN_KEY);
+      if (tabTok) return tabTok;
+      if (sessionStorage.getItem('joshpetshub_crm_logged_out') === '1') return null;
+      return localStorage.getItem(CRM_TOKEN_KEY) || null;
+    } catch { return null; }
   });
   const [crmUser, setCrmUser] = useState(() => {
     try {
+      const tabUser = sessionStorage.getItem(CRM_USER_KEY);
+      if (tabUser) return JSON.parse(tabUser);
+      if (sessionStorage.getItem('joshpetshub_crm_logged_out') === '1') return null;
       const u = localStorage.getItem(CRM_USER_KEY);
       return u ? JSON.parse(u) : null;
     } catch { return null; }
@@ -88,12 +102,16 @@ const CrmPortal = () => {
   // Active CRM Navigation Section
   const [activeSection, setActiveSection] = useState('overview');
   const [crmOpenGroups, setCrmOpenGroups] = useState({
+    employees_group: true,
     finance_group: true,
     marketing_group: true
   });
 
   useEffect(() => {
-    if (['announcements', 'coupons', 'blogs'].includes(activeSection)) {
+    if (['payroll', 'employees', 'employee_directory', 'attendance', 'leaves', 'work_reports', 'follow_up_tasks'].includes(activeSection)) {
+      setCrmOpenGroups(prev => ({ ...prev, employees_group: true }));
+    }
+    if (['announcements', 'coupons', 'blogs', 'consents'].includes(activeSection)) {
       setCrmOpenGroups(prev => ({ ...prev, marketing_group: true }));
     }
     if (['subscriptions', 'wallet'].includes(activeSection)) {
@@ -107,6 +125,12 @@ const CrmPortal = () => {
     switch (section) {
       case 'overview':
         return 'Operations Command & Executive Metrics';
+      case 'finance_analytics':
+        return 'Finance, Profit & Payout Statistics';
+      case 'profile_settings':
+        return 'Profile Settings & Security';
+      case 'payroll':
+        return 'Attendance-Based Monthly Payroll & Salaries';
       case 'wallet':
         return 'Central Platform Wallet & Service Provider Payouts';
       case 'subscriptions':
@@ -117,8 +141,6 @@ const CrmPortal = () => {
         return 'Quality & Vet Rx Compliance Verification';
       case 'listings':
         return 'Pet Classified Listings Moderation';
-      case 'studs':
-        return 'Breeder & Kennel KCI Validations';
       case 'users':
         return 'Registered Pet Parents & Users';
       case 'providers':
@@ -151,6 +173,20 @@ const CrmPortal = () => {
         return 'Support Tickets & Helpdesk Queue';
       case 'tasks':
         return 'Department Workflow Task Queue';
+      case 'employees':
+        return 'Manage Organization Staff & Employees';
+      case 'employee_directory':
+        return 'Employee Directory & Staff Profiles';
+      case 'attendance':
+        return 'Staff Daily Attendance & Biometric Log';
+      case 'leaves':
+        return isCrmAdmin ? 'Staff Leave Requests & Approvals Desk' : (isDeptHead ? 'Department Leave Management & My Requests' : 'My Leave Requests');
+      case 'work_reports':
+        return isCrmAdmin ? 'Staff Daily Work Reports & Management Review' : 'Daily Work Report';
+      case 'follow_up_tasks':
+        return 'Daily Follow-up Tasks & Department Assignments';
+      case 'notifications':
+        return 'Notification Messages & Communications';
       default:
         return 'CRM Operations Console';
     }
@@ -178,8 +214,10 @@ const CrmPortal = () => {
   const [addingNote, setAddingNote] = useState(false);
 
   const [showNewTaskModal, setShowNewTaskModal] = useState(false);
+  const [deptStaff, setDeptStaff] = useState([]);
+  const [taskAssigneeFilter, setTaskAssigneeFilter] = useState('ALL');
   const [newTaskForm, setNewTaskForm] = useState({
-    title: '', description: '', customerName: '', customerPhone: '', dueDate: '', priority: 'Medium'
+    title: '', description: '', customerName: '', customerPhone: '', dueDate: '', priority: 'Medium', assignedToId: '', assignedTo: ''
   });
 
   // Reopen Task Modal
@@ -227,9 +265,11 @@ const CrmPortal = () => {
     !userRole.includes('quality')
   );
 
-  // Auto-bridge Redux SuperAdmin into CRM session if already logged into /superadmin
+  // Auto-bridge Redux SuperAdmin into CRM session if already logged into /superadmin (unless this tab explicitly logged out of CRM)
   useEffect(() => {
-    if (reduxAuth && reduxUser?.role === 'SUPERADMIN' && (!crmUser || !crmToken)) {
+    let tabLoggedOut = false;
+    try { tabLoggedOut = sessionStorage.getItem('joshpetshub_crm_logged_out') === '1'; } catch (_) {}
+    if (!tabLoggedOut && reduxAuth && reduxUser?.role === 'SUPERADMIN' && (!crmUser || !crmToken)) {
       const superAdminCrmUser = {
         id: reduxUser.id || reduxUser._id || 'superadmin_root',
         name: reduxUser.name || 'Super Administrator',
@@ -241,13 +281,15 @@ const CrmPortal = () => {
       };
       const token = localStorage.getItem('joshpetshub_token') || 'crm-superadmin-token';
       try {
+        sessionStorage.setItem(CRM_TOKEN_KEY, token);
+        sessionStorage.setItem(CRM_USER_KEY, JSON.stringify(superAdminCrmUser));
         localStorage.setItem(CRM_TOKEN_KEY, token);
         localStorage.setItem(CRM_USER_KEY, JSON.stringify(superAdminCrmUser));
       } catch (_) { }
       setCrmToken(token);
       setCrmUser(superAdminCrmUser);
     }
-  }, [reduxAuth, reduxUser?.role]);
+  }, [reduxAuth, reduxUser?.role, crmUser, crmToken]);
 
   // Auto-sync CRM SuperAdmin into Redux session so SuperAdminDashboard is always authenticated
   useEffect(() => {
@@ -280,7 +322,6 @@ const CrmPortal = () => {
       userRoleId === 'crm_role_finance' ||
       userRoleId === 'crm_role_provider_relations' ||
       userRoleId === 'crm_role_marketing' ||
-      userRoleId === 'crm_role_quality_compliance' ||
       userDesigId.endsWith('_head') ||
       (crmUser?.isHead === true && !userRole.includes('lead') && !userRole.includes('executive'))
     )
@@ -290,12 +331,12 @@ const CrmPortal = () => {
   useEffect(() => {
     if (crmUser) {
       const items = getNavItems();
-      const validSectionIds = items.map(item => item.id);
+      const validSectionIds = items.flatMap(item => item.children ? item.children.map(c => c.id) : [item.id]);
       if (validSectionIds.length > 0 && !validSectionIds.includes(activeSection)) {
         setActiveSection(validSectionIds[0]);
       }
     }
-  }, [crmUser?.id, crmUser?.roleId, crmUser?.department]);
+  }, [crmUser?.id, crmUser?.roleId, crmUser?.roleName, crmUser?.department]);
 
   // Load CRM data on token availability
   useEffect(() => {
@@ -309,7 +350,8 @@ const CrmPortal = () => {
     setLoading(true);
     try {
       const headers = crmToken ? { Authorization: `Bearer ${crmToken}` } : {};
-      const [statsRes, custRes, leadsRes, ticketsRes, tasksRes] = await Promise.all([
+      const [meRes, statsRes, custRes, leadsRes, ticketsRes, tasksRes] = await Promise.all([
+        apiRequest('/crm/me', { headers }).catch(() => null),
         apiRequest('/crm/dashboard', { headers }),
         apiRequest('/crm/customers', { headers }),
         apiRequest('/crm/leads', { headers }),
@@ -317,11 +359,28 @@ const CrmPortal = () => {
         apiRequest('/crm/tasks', { headers })
       ]);
 
+      if (meRes?.success && meRes.user) {
+        setCrmUser(meRes.user);
+        try {
+          sessionStorage.setItem(CRM_USER_KEY, JSON.stringify(meRes.user));
+          localStorage.setItem(CRM_USER_KEY, JSON.stringify(meRes.user));
+        } catch (_) {}
+      }
       if (statsRes?.success) setStats(statsRes.stats);
       if (custRes?.success) setCustomers(custRes.customers || []);
       if (leadsRes?.success) setLeads(leadsRes.leads || []);
       if (ticketsRes?.success) setTickets(ticketsRes.tickets || []);
       if (tasksRes?.success) setTasks(tasksRes.tasks || []);
+
+      // Fetch department staff list for Manager/Admin task assignment & progress tracking
+      if (isCrmAdmin || isDeptHead) {
+        try {
+          const staffRes = await apiRequest('/crm/admin/staff', { headers });
+          if (staffRes?.success && Array.isArray(staffRes.staff)) {
+            setDeptStaff(staffRes.staff);
+          }
+        } catch (_) {}
+      }
 
       // If SuperAdmin, also fetch executive analytics & cookie consents
       if (isCrmAdmin) {
@@ -367,6 +426,74 @@ const CrmPortal = () => {
     } catch (_) { }
   };
 
+  // Poll notifications every 15s and trigger native browser notification for new shift updates
+  const [dismissedShiftNotifIds, setDismissedShiftNotifIds] = useState([]);
+  const nativeNotifiedIdsRef = React.useRef(new Set());
+
+  useEffect(() => {
+    if (!crmToken) return;
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('joshpetshub_shift_alerts');
+        bc.onmessage = () => {
+          loadNotifications();
+        };
+      }
+    } catch (_) {}
+
+    const handleStoragePing = (e) => {
+      if (e.key === 'joshpetshub_shift_ping') {
+        loadNotifications();
+      }
+    };
+    window.addEventListener('storage', handleStoragePing);
+
+    const interval = setInterval(() => {
+      loadNotifications();
+    }, 5000);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', handleStoragePing);
+      if (bc) {
+        try { bc.close(); } catch (_) {}
+      }
+    };
+  }, [crmToken]);
+
+  useEffect(() => {
+    if (!crmUser || isCrmAdmin) return;
+    const unreadShifts = notifications.filter(
+      (n) => n.notification_type === 'Shift' && !n.is_read
+    );
+    unreadShifts.forEach((n) => {
+      if (!nativeNotifiedIdsRef.current.has(n.id)) {
+        nativeNotifiedIdsRef.current.add(n.id);
+        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification(n.title || 'Shift Timing Updated', { body: n.message || '' });
+          } catch (_) {}
+        }
+      }
+    });
+  }, [notifications, crmUser, isCrmAdmin]);
+
+  const handleAcknowledgeShiftNotif = async (notifId) => {
+    setDismissedShiftNotifIds((prev) => [...prev, notifId]);
+    try {
+      await apiRequest(`/crm/notifications/${notifId}/read`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${crmToken}` }
+      });
+      setNotifications((prev) => prev.map((n) => (n.id === notifId ? { ...n, is_read: true } : n)));
+    } catch (_) {}
+  };
+
   const handleMarkAllNotificationsRead = async () => {
     try {
       await apiRequest('/crm/notifications/mark-all-read', {
@@ -398,10 +525,28 @@ const CrmPortal = () => {
       });
 
       if (res && res.success && res.token && res.user) {
-        localStorage.setItem(CRM_TOKEN_KEY, res.token);
-        localStorage.setItem(CRM_USER_KEY, JSON.stringify(res.user));
+        try {
+          sessionStorage.removeItem('joshpetshub_crm_logged_out');
+          sessionStorage.setItem(CRM_TOKEN_KEY, res.token);
+          sessionStorage.setItem(CRM_USER_KEY, JSON.stringify(res.user));
+          localStorage.setItem(CRM_TOKEN_KEY, res.token);
+          localStorage.setItem(CRM_USER_KEY, JSON.stringify(res.user));
+        } catch (_) {}
         setCrmToken(res.token);
         setCrmUser(res.user);
+
+        // Record daily attendance punch-in in standalone HR backend
+        hrApiRequest('/attendance/login', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${res.token}` },
+          body: JSON.stringify({
+            id: res.user.id,
+            name: res.user.name,
+            email: res.user.email,
+            roleName: res.user.roleName,
+            department: res.user.department
+          })
+        }).catch(() => {});
 
         // Auto-sync Redux for SuperAdmin
         if (
@@ -440,14 +585,56 @@ const CrmPortal = () => {
     }
   };
 
-  const handleLogout = () => {
+  const [hasSubmittedWorkReportToday, setHasSubmittedWorkReportToday] = useState(false);
+  const [showLogoutReportAlert, setShowLogoutReportAlert] = useState(false);
+
+  const performLogout = async () => {
+    setShowLogoutReportAlert(false);
+    if (crmToken) {
+      try {
+        await hrApiRequest('/attendance/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${crmToken}` }
+        });
+      } catch (_) {}
+    }
+    try {
+      sessionStorage.setItem('joshpetshub_crm_logged_out', '1');
+      sessionStorage.removeItem(CRM_TOKEN_KEY);
+      sessionStorage.removeItem(CRM_USER_KEY);
+    } catch (_) {}
     localStorage.removeItem(CRM_TOKEN_KEY);
     localStorage.removeItem(CRM_USER_KEY);
+    const wasAdmin = isCrmAdmin;
     setCrmToken(null);
     setCrmUser(null);
+    setHasSubmittedWorkReportToday(false);
     setActiveSection('overview');
-    dispatch(logout());
+    if (wasAdmin) {
+      dispatch(logout());
+    }
     toast('Logged out of CRM Portal', { icon: '👋' });
+  };
+
+  const handleLogout = async () => {
+    if (!isCrmAdmin && crmToken) {
+      let submitted = hasSubmittedWorkReportToday;
+      if (!submitted) {
+        try {
+          const todayStr = new Date().toLocaleDateString('en-CA');
+          const res = await hrApiRequest(`/work-reports?date=${todayStr}`, {
+            headers: { Authorization: `Bearer ${crmToken}` }
+          });
+          submitted = Boolean(res?.hasSubmittedToday);
+          setHasSubmittedWorkReportToday(submitted);
+        } catch (_) {}
+      }
+      if (!submitted) {
+        setShowLogoutReportAlert(true);
+        return;
+      }
+    }
+    await performLogout();
   };
 
   const quickFillCredential = (email, pass) => {
@@ -489,20 +676,26 @@ const CrmPortal = () => {
     }
 
     try {
+      const selectedMember = deptStaff.find(
+        (s) => s.id === newTaskForm.assignedToId || s.name === newTaskForm.assignedTo
+      );
       const res = await apiRequest('/crm/tasks', {
         method: 'POST',
         headers: { Authorization: `Bearer ${crmToken}` },
         body: JSON.stringify({
           ...newTaskForm,
-          assignedTo: crmUser?.name || 'Assigned Staff',
+          assignedToId: selectedMember?.id || newTaskForm.assignedToId || crmUser?.id,
+          assignedTo: selectedMember?.name || newTaskForm.assignedTo || crmUser?.name || 'Assigned Staff',
+          assignedToEmail: selectedMember?.email || '',
+          assignedToRole: selectedMember?.roleName || selectedMember?.designationName || '',
           department: crmUser?.department || 'Operations'
         })
       });
       if (res && res.success && res.task) {
         setTasks(prev => [res.task, ...prev]);
         setShowNewTaskModal(false);
-        setNewTaskForm({ title: '', description: '', customerName: '', customerPhone: '', dueDate: '', priority: 'Medium' });
-        toast.success('Task scheduled successfully!');
+        setNewTaskForm({ title: '', description: '', customerName: '', customerPhone: '', dueDate: '', priority: 'Medium', assignedToId: '', assignedTo: '' });
+        toast.success(`Task assigned to ${res.task.assignedTo || 'team member'}!`);
       }
     } catch (err) {
       toast.error('Failed to create task.');
@@ -535,12 +728,64 @@ const CrmPortal = () => {
   };
 
   const getNavItems = () => {
+    const items = buildRoleNavItems();
+    const commonNotificationsItem = {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: <Bell size={16} />,
+      badge: unreadNotifsCount > 0 ? unreadNotifsCount : null
+    };
+
+    if (!crmUser) return items;
+    const profileSettingsItem = {
+      id: 'profile_settings',
+      label: 'Profile & Settings',
+      icon: <Settings size={16} />
+    };
+    if (isCrmAdmin) return [...items, commonNotificationsItem, profileSettingsItem];
+    const existingIds = new Set(items.flatMap(i => i.children ? i.children.map(c => c.id) : [i.id]));
+    const extra = [];
+    if (!existingIds.has('leaves')) {
+      extra.push({
+        id: 'leaves',
+        label: isDeptHead ? 'Leave Approvals' : 'Leave Requests',
+        icon: <Calendar size={16} />
+      });
+    }
+    if (!existingIds.has('work_reports')) {
+      extra.push({
+        id: 'work_reports',
+        label: isDeptHead ? 'Team Work Reports' : 'Daily Work Report',
+        icon: <FileText size={16} />
+      });
+    }
+    extra.push(commonNotificationsItem);
+    extra.push(profileSettingsItem);
+    return [...items, ...extra];
+  };
+
+  const buildRoleNavItems = () => {
     if (!crmUser) return [];
 
-    // 1. ONLY Super Admin and Operations Head have all access functionalities
+    // 1. ONLY Super Admin and Operations Head have full platform command (without CRM Staff & Roles)
     if (isCrmAdmin) {
       return [
         { id: 'overview', label: 'Operations Command', icon: <Target size={16} />, highlight: true },
+        {
+          id: 'employees_group',
+          label: 'Employees',
+          icon: <Users size={16} />,
+          isGroup: true,
+          children: [
+            { id: 'attendance', label: 'Attendance', icon: <Clock size={14} /> },
+            { id: 'payroll', label: 'Payroll & Salaries', icon: <IndianRupee size={14} /> },
+            { id: 'employees', label: 'Manage Employees', icon: <UserCheck size={14} /> },
+            { id: 'employee_directory', label: 'Employee Directory', icon: <Briefcase size={14} /> },
+            { id: 'leaves', label: 'Leave Management', icon: <Calendar size={14} /> },
+            { id: 'work_reports', label: 'Daily Work Reports', icon: <FileText size={14} /> },
+            { id: 'follow_up_tasks', label: 'Daily Follow-up Tasks', icon: <ListTodo size={14} /> }
+          ]
+        },
         {
           id: 'finance_group',
           label: 'Payout and Plans',
@@ -551,14 +796,6 @@ const CrmPortal = () => {
             { id: 'wallet', label: 'Central Wallet & Payouts', icon: <Landmark size={14} /> }
           ]
         },
-        { id: 'ecommerce', label: 'Store Orders & Inventory', icon: <ShoppingBag size={16} /> },
-        { id: 'compliance', label: 'Quality & Rx Compliance', icon: <FileText size={16} /> },
-        { id: 'listings', label: 'Classified Listings', icon: <Award size={16} /> },
-        { id: 'studs', label: 'Breeder KCI Validations', icon: <ShieldCheck size={16} /> },
-        { id: 'users', label: 'Registered Users', icon: <Users size={16} /> },
-        { id: 'providers', label: 'Provider Relations & KYC', icon: <Shield size={16} /> },
-        { id: 'staff_mgmt', label: 'Staff & Roles Manager', icon: <Briefcase size={16} /> },
-        { id: 'enquiries', label: 'Contact Enquiries', icon: <Mail size={16} /> },
         {
           id: 'marketing_group',
           label: 'Marketing & Offers',
@@ -567,13 +804,16 @@ const CrmPortal = () => {
           children: [
             { id: 'announcements', label: 'Announcement Bar', icon: <Megaphone size={14} /> },
             { id: 'coupons', label: 'Offer Codes & Discounts', icon: <Tag size={14} /> },
-            { id: 'blogs', label: 'Pet Care Blogs', icon: <BookOpen size={14} /> }
+            { id: 'blogs', label: 'Pet Care Blogs', icon: <BookOpen size={14} /> },
+            { id: 'consents', label: 'Cookie Consents', icon: <Cookie size={14} /> }
           ]
         },
-        { id: 'consents', label: 'Cookie Consents', icon: <Cookie size={16} /> },
+        { id: 'listings', label: 'Classified Listings', icon: <Award size={16} /> },
+        { id: 'users', label: 'Registered Users', icon: <Users size={16} /> },
+        { id: 'providers', label: 'Provider Relations & KYC', icon: <Shield size={16} /> },
+        { id: 'enquiries', label: 'Contact Enquiries', icon: <Mail size={16} /> },
         { id: 'service_ops', label: 'Service Bookings Oversight', icon: <Calendar size={16} /> },
         { id: 'support', label: 'Customer Support Desk', icon: <MessageSquare size={16} /> },
-        { id: 'finance', label: 'Finance & Payouts Desk', icon: <IndianRupee size={16} /> },
         { id: 'tech', label: 'Tech Support & Health', icon: <RefreshCw size={16} /> },
         { id: 'customers', label: 'Customer 360 Lookup', icon: <Users size={16} /> },
         { id: 'tasks', label: 'Task Workflow Queue', icon: <CheckSquare size={16} /> }
@@ -581,34 +821,85 @@ const CrmPortal = () => {
     }
 
     const dept = (crmUser.department || '').toLowerCase();
-    const roleId = crmUser.roleId || '';
-    const desigId = crmUser.designationId || '';
+    const roleId = (crmUser.roleId || '').toLowerCase();
+    const roleName = (crmUser.roleName || '').toLowerCase();
+    const desigId = (crmUser.designationId || '').toLowerCase();
     const isManager = isDeptHead || Boolean(crmUser.isHead);
 
-    // 2. Customer Support Department
-    if (roleId === 'crm_role_customer_support' || dept.includes('customer support') || dept.includes('support')) {
-      const isLead = (crmUser.roleName && crmUser.roleName.toLowerCase().includes('lead')) ||
-        (crmUser.designationName && crmUser.designationName.toLowerCase().includes('lead'));
+    // 2. Role-Specific Dashboards: CRM Operations & Tech Roles
+    if (roleId === 'crm_role_ecommerce' || roleName.includes('e-commerce') || roleName.includes('ecommerce')) {
+      return [
+        { id: 'ecommerce', label: 'Store Orders & Inventory', icon: <ShoppingBag size={16} />, highlight: true },
+        { id: 'coupons', label: 'Offer Codes & Discounts', icon: <Tag size={16} /> },
+        { id: 'customers', label: 'Customer 360 Lookup', icon: <Users size={16} /> },
+        { id: 'tasks', label: 'E-commerce Task Queue', icon: <CheckSquare size={16} /> }
+      ];
+    }
 
+    if (roleId === 'crm_role_technical_support' || roleName.includes('technical support') || roleName.includes('tech')) {
+      return [
+        { id: 'tech', label: 'Tech Support & System Health', icon: <RefreshCw size={16} />, highlight: true },
+        { id: 'support', label: 'Technical Support Tickets', icon: <MessageSquare size={16} /> },
+        { id: 'consents', label: 'Cookie Consents & Logs', icon: <Cookie size={16} /> },
+        { id: 'tasks', label: 'Tech Incident Queue', icon: <CheckSquare size={16} /> }
+      ];
+    }
+
+    if (roleId === 'desig_ops_coord' || roleName.includes('operations coordinator')) {
+      return [
+        { id: 'service_ops', label: 'Service Bookings Oversight', icon: <Calendar size={16} />, highlight: true },
+        { id: 'ecommerce', label: 'Store Orders Ledger', icon: <ShoppingBag size={16} /> },
+        { id: 'customers', label: 'Customer 360 Lookup', icon: <Users size={16} /> },
+        { id: 'tasks', label: 'Operations Task Queue', icon: <CheckSquare size={16} /> }
+      ];
+    }
+
+    // 3. Customer Support Department (Role-Specific)
+    if (roleId === 'crm_role_customer_support' || roleId.includes('support') || roleName.includes('support') || dept.includes('customer support')) {
+      if (roleId === 'desig_email_support_exec' || roleName.includes('email support')) {
+        return [
+          { id: 'support', label: 'Email Support Desk', icon: <MessageSquare size={16} />, highlight: true },
+          { id: 'enquiries', label: 'Contact Form Enquiries', icon: <Mail size={16} /> },
+          { id: 'customers', label: 'Customer 360 Lookup', icon: <Users size={16} /> },
+          { id: 'tasks', label: 'My Email Support Tasks', icon: <CheckSquare size={16} /> }
+        ];
+      }
+      if (roleId === 'desig_call_support_exec' || roleName.includes('call support')) {
+        return [
+          { id: 'support', label: 'Call Support & Escalations', icon: <MessageSquare size={16} />, highlight: true },
+          { id: 'service_ops', label: 'Service Bookings Lookup', icon: <Calendar size={16} /> },
+          { id: 'customers', label: 'Customer 360 Lookup', icon: <Users size={16} /> },
+          { id: 'tasks', label: 'My Call Support Tasks', icon: <CheckSquare size={16} /> }
+        ];
+      }
       const items = [
         {
           id: 'support',
-          label: isManager ? 'Support Desk & Hierarchy Board' : isLead ? 'Team Lead Desk & Delegation' : 'Support Desk & Assigned Tasks',
-          icon: <MessageSquare size={16} />
+          label: isManager ? 'Support Desk & Hierarchy Board' : 'Support Desk & Assigned Tickets',
+          icon: <MessageSquare size={16} />,
+          highlight: true
         }
       ];
       if (isManager) {
         items.push({ id: 'staff_mgmt', label: 'Support Team & Roles', icon: <Briefcase size={16} /> });
       }
       items.push({ id: 'customers', label: 'Customer 360 Lookup', icon: <Users size={16} /> });
-      items.push({ id: 'tasks', label: isManager ? 'Support Task Workflow' : isLead ? 'Team Delegation Queue' : 'My Support Tasks', icon: <CheckSquare size={16} /> });
+      items.push({ id: 'tasks', label: isManager ? 'Support Task Workflow' : 'My Support Tasks', icon: <CheckSquare size={16} /> });
       return items;
     }
 
-    // 3. Service Operations Department
-    if (roleId === 'crm_role_service_ops' || dept.includes('service operations') || dept.includes('service ops')) {
+    // 4. Service Operations Department (Role-Specific)
+    if (roleId === 'crm_role_service_ops' || roleId.includes('srv') || roleName.includes('service') || dept.includes('service operations') || dept.includes('service ops')) {
+      if (roleId === 'desig_srv_ops_sup' || roleName.includes('supervisor')) {
+        return [
+          { id: 'service_ops', label: 'Service Bookings Dispatch', icon: <Calendar size={16} />, highlight: true },
+          { id: 'providers', label: 'Service Providers Directory', icon: <Shield size={16} /> },
+          { id: 'customers', label: 'Customer 360 Lookup', icon: <Users size={16} /> },
+          { id: 'tasks', label: 'Supervisor Task Queue', icon: <CheckSquare size={16} /> }
+        ];
+      }
       const items = [
-        { id: 'service_ops', label: 'Service Bookings Oversight', icon: <Calendar size={16} /> }
+        { id: 'service_ops', label: 'Service Bookings Oversight', icon: <Calendar size={16} />, highlight: true }
       ];
       if (isManager) {
         items.push({ id: 'staff_mgmt', label: 'Operations Team & Roles', icon: <Briefcase size={16} /> });
@@ -618,74 +909,124 @@ const CrmPortal = () => {
       return items;
     }
 
-    // 4. Finance & Accounts Department
-    if (roleId === 'crm_role_finance' || dept.includes('finance') || dept.includes('accounts')) {
+    // 5. Finance & Accounts Department (Role-Specific)
+    if (roleId === 'crm_role_finance' || roleId.includes('payout') || roleId.includes('ref') || roleName.includes('finance') || roleName.includes('refund') || roleName.includes('payout') || dept.includes('finance') || dept.includes('accounts')) {
+      if (roleId === 'desig_payout_exec' || desigId === 'desig_payout_exec' || roleName.includes('payout executive')) {
+        return [
+          { id: 'wallet', label: 'Provider Payouts Desk', icon: <Landmark size={16} />, highlight: true },
+          { id: 'finance_analytics', label: 'Payout & Outflow Stats', icon: <BarChart3 size={16} /> },
+          { id: 'finance', label: 'Finance & Settlement Ledger', icon: <IndianRupee size={16} /> },
+          { id: 'tasks', label: 'My Payout Tasks', icon: <CheckSquare size={16} /> }
+        ];
+      }
+      if (roleId === 'desig_ref_exec' || desigId === 'desig_ref_exec' || roleName.includes('refund executive')) {
+        return [
+          { id: 'finance', label: 'Refunds & Disputes Desk', icon: <IndianRupee size={16} />, highlight: true },
+          { id: 'support', label: 'Refund Support Tickets', icon: <MessageSquare size={16} /> },
+          { id: 'tasks', label: 'My Refund Tasks', icon: <CheckSquare size={16} /> }
+        ];
+      }
       const items = [
-        { id: 'finance', label: 'Finance & Payouts Desk', icon: <IndianRupee size={16} /> }
+        { id: 'finance', label: isManager ? 'Finance & Payouts Desk' : `${crmUser.roleName || 'Finance'} Desk`, icon: <IndianRupee size={16} />, highlight: !isManager }
       ];
       if (isManager) {
-        items.push({ id: 'staff_mgmt', label: 'Finance Team & Roles', icon: <Briefcase size={16} /> });
+        items.unshift({ id: 'finance_analytics', label: 'Finance & Profit Stats', icon: <BarChart3 size={16} />, highlight: true });
+        items.push({ id: 'wallet', label: 'Central Wallet & Payouts', icon: <Landmark size={16} /> });
+        items.push({ id: 'subscriptions', label: 'Subscription Plans', icon: <CreditCard size={16} /> });
+        items.push({ id: 'staff_mgmt', label: 'Finance Team', icon: <Briefcase size={16} /> });
       }
-      items.push({ id: 'ecommerce', label: 'Store Orders Ledger', icon: <ShoppingBag size={16} /> });
       items.push({ id: 'tasks', label: isManager ? 'Audit & Approval Queue' : 'My Finance Tasks', icon: <CheckSquare size={16} /> });
       return items;
     }
 
-    // 5. Provider Relations Department
-    if (roleId === 'crm_role_provider_relations' || dept.includes('provider') || dept.includes('partner')) {
+    // 6. Provider Relations Department (Role-Specific)
+    if (roleId === 'crm_role_provider_relations' || roleId.includes('prov') || roleName.includes('provider') || dept.includes('provider') || dept.includes('partner')) {
+      if (roleId === 'desig_prov_verif_exec' || roleName.includes('verification')) {
+        return [
+          { id: 'providers', label: 'Partner KYC & Verification', icon: <Shield size={16} />, highlight: true },
+          { id: 'tasks', label: 'My Verification Tasks', icon: <CheckSquare size={16} /> }
+        ];
+      }
       const items = [
-        { id: 'providers', label: 'Partner KYC & Directory', icon: <Shield size={16} /> }
+        { id: 'providers', label: 'Partner KYC & Directory', icon: <Shield size={16} />, highlight: true }
       ];
       if (isManager) {
         items.push({ id: 'staff_mgmt', label: 'Provider Relations Team', icon: <Briefcase size={16} /> });
-        items.push({ id: 'service_ops', label: 'Service Bookings Logs', icon: <Calendar size={16} /> });
       }
-      items.push({ id: 'tasks', label: isManager ? 'Partner Tasks Queue' : 'My Assigned Tasks', icon: <CheckSquare size={16} /> });
+      items.push({ id: 'service_ops', label: 'Service Bookings Logs', icon: <Calendar size={16} /> });
+      items.push({ id: 'tasks', label: isManager ? 'Partner Tasks Queue' : 'My Partner Tasks', icon: <CheckSquare size={16} /> });
       return items;
     }
 
-    // 6. Marketing & Growth Department
-    if (roleId === 'crm_role_marketing' || dept.includes('marketing') || dept.includes('growth')) {
-      const items = [
-        { id: 'coupons', label: 'Offer Codes & Discounts', icon: <Tag size={16} /> },
-        { id: 'announcements', label: 'Announcement Bar', icon: <Megaphone size={16} /> },
-        { id: 'blogs', label: 'Pet Care Blogs & Guides', icon: <BookOpen size={16} /> }
-      ];
+    // 7. Marketing & Growth Department (Role-Specific)
+    if (roleId === 'crm_role_marketing' || roleId.includes('mktg') || roleName.includes('marketing') || dept.includes('marketing') || dept.includes('growth')) {
       if (isManager) {
-        items.push({ id: 'staff_mgmt', label: 'Marketing Team & Roles', icon: <Briefcase size={16} /> });
-        items.push({ id: 'customers', label: 'Customer 360 Segments', icon: <Users size={16} /> });
+        return [
+          { id: 'staff_mgmt', label: 'Marketing Team', icon: <Briefcase size={16} /> },
+          { id: 'leaves', label: 'Leave Approvals', icon: <Calendar size={16} /> },
+          {
+            id: 'marketing_group',
+            label: 'Marketing & Offers',
+            icon: <Megaphone size={16} />,
+            isGroup: true,
+            children: [
+              { id: 'coupons', label: 'Offer Codes & Discounts', icon: <Tag size={14} /> },
+              { id: 'announcements', label: 'Announcement Bar', icon: <Megaphone size={14} /> },
+              { id: 'blogs', label: 'Pet Care Blogs & Guides', icon: <BookOpen size={14} /> },
+              { id: 'consents', label: 'Cookie Consents', icon: <Cookie size={14} /> }
+            ]
+          },
+          { id: 'marketing_stats', label: 'Registration Analytics', icon: <BarChart3 size={16} />, highlight: true },
+          { id: 'tasks', label: 'Campaign Tasks Queue', icon: <CheckSquare size={16} /> }
+        ];
       }
-      items.push({ id: 'tasks', label: isManager ? 'Campaign Tasks Queue' : 'My Marketing Tasks', icon: <CheckSquare size={16} /> });
-      return items;
-    }
 
-    // 7. Quality & Compliance Department
-    if (roleId === 'crm_role_quality_compliance' || dept.includes('quality') || dept.includes('compliance')) {
-      const items = [
-        { id: 'compliance', label: 'Prescriptions & Safety Audit', icon: <FileText size={16} /> }
-      ];
-      if (isManager) {
-        items.push({ id: 'staff_mgmt', label: 'Quality & Audit Team', icon: <Briefcase size={16} /> });
-        items.push({ id: 'support', label: 'Safety Disputes & Cases', icon: <MessageSquare size={16} /> });
-      }
-      items.push({ id: 'tasks', label: isManager ? 'Inspection Task Queue' : 'My Audit Tasks', icon: <CheckSquare size={16} /> });
-      return items;
-    }
-
-    // 8. CRM Operations & Administration Subordinates (Non-Admin / Non-Head)
-    if (dept.includes('operations') || dept.includes('admin')) {
+      const perms = crmUser.permissions || {};
       const items = [];
-      if (desigId === 'desig_crm_admin' || crmUser.roleName?.includes('Administrator')) {
-        items.push({ id: 'staff_mgmt', label: 'Staff Accounts Roster', icon: <Briefcase size={16} /> });
+      const addItem = (item) => {
+        if (!items.some(existing => existing.id === item.id)) items.push(item);
+      };
+
+      if (roleName.includes('blog') || roleName.includes('content') || roleName.includes('editorial') || roleName.includes('writer')) {
+        addItem({ id: 'blogs', label: 'Pet Care Blogs & Guides', icon: <BookOpen size={16} />, highlight: true });
+        addItem({ id: 'announcements', label: 'Announcement Bar', icon: <Megaphone size={16} /> });
+      } else if (roleName.includes('coupon') || roleName.includes('offer') || roleName.includes('discount') || roleName.includes('promo')) {
+        addItem({ id: 'coupons', label: 'Offer Codes & Discounts', icon: <Tag size={16} />, highlight: true });
+        addItem({ id: 'announcements', label: 'Announcement Bar', icon: <Megaphone size={16} /> });
+      } else if (roleName.includes('social') || roleName.includes('email') || roleName.includes('seo') || roleName.includes('campaign') || roleName.includes('growth')) {
+        addItem({ id: 'announcements', label: 'Announcement Bar', icon: <Megaphone size={16} />, highlight: true });
+        addItem({ id: 'blogs', label: 'Pet Care Blogs & Guides', icon: <BookOpen size={16} /> });
+        addItem({ id: 'coupons', label: 'Offer Codes & Discounts', icon: <Tag size={16} /> });
+      } else if (roleName.includes('lead') || roleName.includes('retention')) {
+        addItem({ id: 'leads', label: 'Leads & Inquiries', icon: <Target size={16} />, highlight: true });
+        addItem({ id: 'announcements', label: 'Announcement Bar', icon: <Megaphone size={16} /> });
+      } else {
+        // Default subordinate role (e.g. Digital Marketing Executive)
+        addItem({ id: 'coupons', label: 'Offer Codes & Discounts', icon: <Tag size={16} />, highlight: true });
+        addItem({ id: 'announcements', label: 'Announcement Bar', icon: <Megaphone size={16} /> });
+        addItem({ id: 'blogs', label: 'Pet Care Blogs & Guides', icon: <BookOpen size={16} /> });
       }
-      items.push({ id: 'customers', label: 'Customer Records', icon: <Users size={16} /> });
-      items.push({ id: 'tasks', label: 'My Assigned Tasks', icon: <CheckSquare size={16} /> });
+
+      if (perms.view_leads || perms.manage_leads) {
+        addItem({ id: 'leads', label: 'Leads & Inquiries', icon: <Target size={16} /> });
+      }
+
+      addItem({ id: 'tasks', label: 'My Marketing Tasks', icon: <CheckSquare size={16} /> });
       return items;
     }
 
-    // Default Fallback for any other subordinate
+    // 8. CRM Operations & Administration Subordinates (CRM Executive, etc.)
+    if (dept.includes('operations') || dept.includes('admin')) {
+      return [
+        { id: 'customers', label: 'Customer Records', icon: <Users size={16} />, highlight: true },
+        { id: 'ecommerce', label: 'Store Orders Ledger', icon: <ShoppingBag size={16} /> },
+        { id: 'tasks', label: 'My Assigned Tasks', icon: <CheckSquare size={16} /> }
+      ];
+    }
+
+    // Default Fallback for any custom role
     return [
-      { id: 'customers', label: 'Customer Records', icon: <Users size={16} /> },
+      { id: 'customers', label: 'Customer Records', icon: <Users size={16} />, highlight: true },
       { id: 'tasks', label: 'My Assigned Tasks', icon: <CheckSquare size={16} /> }
     ];
   };
@@ -693,8 +1034,18 @@ const CrmPortal = () => {
   const unreadNotifsCount = notifications.filter(n => !n.is_read).length;
 
   const filteredTasks = tasks.filter(t => {
-    if (taskFilterStatus === 'All') return true;
-    return (t.status || 'Pending') === taskFilterStatus;
+    const matchesStatus = taskFilterStatus === 'All' || (t.status || 'Pending') === taskFilterStatus;
+    if (!matchesStatus) return false;
+    if (taskAssigneeFilter !== 'ALL') {
+      const member = deptStaff.find(s => s.id === taskAssigneeFilter);
+      const matchesMember =
+        t.assignedToId === taskAssigneeFilter ||
+        (member && t.assignedTo && t.assignedTo.toLowerCase() === member.name.toLowerCase()) ||
+        (member && t.assignedTo && member.roleName && t.assignedTo.toLowerCase() === member.roleName.toLowerCase()) ||
+        (member && t.assignedToEmail && t.assignedToEmail.toLowerCase() === member.email.toLowerCase());
+      if (!matchesMember) return false;
+    }
+    return true;
   });
 
   // =========================================================================
@@ -702,8 +1053,8 @@ const CrmPortal = () => {
   // =========================================================================
   if (!crmToken || !crmUser) {
     return (
-      <div className="min-h-screen lg:h-screen bg-[#F4F6F4] flex flex-col justify-center items-center p-6 font-sans overflow-y-auto">
-        <div className="w-full max-w-xl bg-white border border-[#E3EBE5] p-6 sm:p-8 shadow-md space-y-6 my-auto">
+      <div className="min-h-screen bg-[#F4F6F4] flex flex-col items-center py-8 px-4 sm:px-6 font-sans overflow-y-auto">
+        <div className="w-full max-w-2xl bg-white border border-[#E3EBE5] rounded-2xl p-6 sm:p-8 shadow-md space-y-5 my-auto">
           <div className="text-center space-y-1">
             <span className="text-[9px] uppercase tracking-widest text-[#7CA085] font-bold">JOSH PETS HUB</span>
             <h2 className="font-serif text-2xl font-bold text-primary">Enterprise CRM Gateway</h2>
@@ -723,22 +1074,26 @@ const CrmPortal = () => {
                 <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="email"
+                  name="crm-staff-email"
+                  autoComplete="off"
                   required
                   placeholder="STAFF EMAIL ADDRESS"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 border border-[#E3EBE5] text-xs focus:outline-none focus:border-primary"
+                  className="w-full pl-10 pr-3 py-2.5 border border-[#E3EBE5] rounded-lg text-xs focus:outline-none focus:border-primary"
                 />
               </div>
               <div className="relative">
                 <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="password"
+                  name="crm-staff-password"
+                  autoComplete="new-password"
                   required
                   placeholder="PASSWORD"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 border border-[#E3EBE5] text-xs focus:outline-none focus:border-primary"
+                  className="w-full pl-10 pr-3 py-2.5 border border-[#E3EBE5] rounded-lg text-xs focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -766,7 +1121,7 @@ const CrmPortal = () => {
                 <ShieldCheck size={13} className="text-[#7CA085]" /> 7 Department Managers (Test Accounts):
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {PRESET_MANAGERS.map(m => (
                 <button
                   key={m.email}
@@ -790,7 +1145,7 @@ const CrmPortal = () => {
               <span className="font-bold text-[#0284C7] uppercase tracking-wider block">
                 Customer Support Roster (Head → Lead → Executives):
               </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {PRESET_SUPPORT_ROSTER.map(cs => (
                   <button
                     key={cs.email}
@@ -980,105 +1335,82 @@ const CrmPortal = () => {
       {/* 2. RIGHT VIEW MAIN CONSOLE */}
       <main id="crm-main-content" className="flex-grow flex flex-col h-full min-w-0 overflow-hidden">
         
-        {/* Top bar Header */}
-        <div className="shrink-0 bg-[#F4F6F4] border-b border-[#E3EBE5] px-4 lg:px-8 py-5 flex flex-col md:flex-row justify-between items-start md:items-center shadow-xs gap-4 z-20">
-          <div>
-            <span className="text-[10px] uppercase tracking-widest text-[#7CA085] font-bold block">
-              {crmUser?.department?.toUpperCase() || 'ENTERPRISE CRM'} • {crmUser?.roleName?.toUpperCase()}
-            </span>
-            <h2 className="font-serif text-3xl text-primary font-bold mt-1">
-              {getSectionTitle(activeSection)}
-            </h2>
-          </div>
+        {/* Top bar Header (hidden on Employees & Payroll pages) */}
+        {!['payroll', 'employees', 'employee_directory', 'attendance', 'leaves', 'work_reports', 'follow_up_tasks'].includes(activeSection) && (
+          <div className="shrink-0 bg-[#F4F6F4] border-b border-[#E3EBE5] px-4 lg:px-8 py-5 flex flex-col md:flex-row justify-between items-start md:items-center shadow-xs gap-4 z-20">
+            <div>
+              <span className="text-[10px] uppercase tracking-widest text-[#7CA085] font-bold block">
+                {crmUser?.department?.toUpperCase() || 'ENTERPRISE CRM'} • {crmUser?.roleName?.toUpperCase()}
+              </span>
+              <h2 className="font-serif text-3xl text-primary font-bold mt-1">
+                {getSectionTitle(activeSection)}
+              </h2>
+            </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            {/* View Live Site */}
-            <a
-              href="/?preview=guest"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-[142px] h-[54px] border border-[#1c4b3a] rounded hover:bg-[#1c4b3a]/5 text-primary transition-all duration-200 flex items-center justify-center gap-3 px-3 shadow-2xs cursor-pointer select-none shrink-0"
-              title="Open public home page without login in a new tab"
-            >
-              <ExternalLink size={16} className="text-primary shrink-0" />
-              <div className="flex flex-col text-left leading-tight font-bold text-[11px] tracking-wider uppercase text-primary">
-                <span>VIEW LIVE</span>
-                <span>SITE</span>
-              </div>
-            </a>
+            <div className="flex items-center gap-3 shrink-0">
+              {/* View Live Site */}
+              <a
+                href="/?preview=guest"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-[142px] h-[54px] border border-[#1c4b3a] rounded hover:bg-[#1c4b3a]/5 text-primary transition-all duration-200 flex items-center justify-center gap-3 px-3 shadow-2xs cursor-pointer select-none shrink-0"
+                title="Open public home page without login in a new tab"
+              >
+                <ExternalLink size={16} className="text-primary shrink-0" />
+                <div className="flex flex-col text-left leading-tight font-bold text-[11px] tracking-wider uppercase text-primary">
+                  <span>VIEW LIVE</span>
+                  <span>SITE</span>
+                </div>
+              </a>
 
-            {/* Refresh CRM Data */}
-            <button
-              type="button"
-              onClick={loadCrmData}
-              disabled={loading}
-              className="w-[142px] h-[54px] border border-[#1c4b3a] rounded hover:bg-[#1c4b3a]/5 text-primary transition-all duration-200 flex items-center justify-center gap-3 px-3 shadow-2xs cursor-pointer select-none shrink-0 disabled:opacity-60"
-              title="Refresh live data"
-            >
-              <RefreshCw size={16} className={`text-primary shrink-0 ${loading ? 'animate-spin' : ''}`} />
-              <div className="flex flex-col text-center leading-tight font-bold text-[11px] tracking-wider uppercase text-primary">
-                <span>REFRESH</span>
-                <span>DATA</span>
-              </div>
-            </button>
-
-            {/* Notifications Bell Dropdown */}
-            <div className="relative">
+              {/* Refresh CRM Data */}
               <button
                 type="button"
-                onClick={() => setShowNotifications(!showNotifications)}
-                className="w-[54px] h-[54px] border border-[#1c4b3a] rounded hover:bg-[#1c4b3a]/5 text-primary transition-all duration-200 flex items-center justify-center shadow-2xs cursor-pointer relative"
-                title="Notifications"
+                onClick={loadCrmData}
+                disabled={loading}
+                className="w-[142px] h-[54px] border border-[#1c4b3a] rounded hover:bg-[#1c4b3a]/5 text-primary transition-all duration-200 flex items-center justify-center gap-3 px-3 shadow-2xs cursor-pointer select-none shrink-0 disabled:opacity-60"
+                title="Refresh live data"
               >
-                <Bell size={18} />
-                {unreadNotifsCount > 0 && (
-                  <span className="absolute top-2 right-2 w-4 h-4 bg-rose-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center">
-                    {unreadNotifsCount}
-                  </span>
-                )}
+                <RefreshCw size={16} className={`text-primary shrink-0 ${loading ? 'animate-spin' : ''}`} />
+                <div className="flex flex-col text-center leading-tight font-bold text-[11px] tracking-wider uppercase text-primary">
+                  <span>REFRESH</span>
+                  <span>DATA</span>
+                </div>
               </button>
 
-              {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-[#E3EBE5] z-50 text-slate-800 text-xs overflow-hidden">
-                  <div className="p-3 bg-[#F1F6F2] border-b border-[#E3EBE5] flex justify-between items-center">
-                    <span className="font-serif font-bold text-primary text-xs">Notifications ({notifications.length})</span>
-                    {unreadNotifsCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleMarkAllNotificationsRead}
-                        className="text-[10px] text-primary hover:underline font-bold"
-                      >
-                        Mark all read
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-64 overflow-y-auto divide-y divide-[#E3EBE5]">
-                    {notifications.length === 0 ? (
-                      <div className="p-4 text-center text-gray-400 italic text-[11px]">No notifications.</div>
-                    ) : (
-                      notifications.map(n => (
-                        <div key={n.id} className={`p-3 hover:bg-[#F9FAF9] transition ${!n.is_read ? 'bg-[#F1F6F2]/60' : ''}`}>
-                          <div className="flex justify-between items-start mb-0.5">
-                            <span className="font-bold text-primary">{n.title}</span>
-                            <span className="text-[9px] text-gray-400">{new Date(n.created_at).toLocaleDateString()}</span>
-                          </div>
-                          <p className="text-[11px] text-gray-600 leading-tight">{n.message}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
+              {/* Notifications Bell Button (Opens Full Page Notification Center) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNotifications(false);
+                    setActiveSection('notifications');
+                  }}
+                  className={`w-[54px] h-[54px] border border-[#1c4b3a] rounded transition-all duration-200 flex items-center justify-center shadow-2xs cursor-pointer relative ${
+                    activeSection === 'notifications'
+                      ? 'bg-[#1c4b3a] text-white shadow-md'
+                      : 'hover:bg-[#1c4b3a]/5 text-primary'
+                  }`}
+                  title="Open Notification Messages Center"
+                >
+                  <Bell size={18} />
+                  {unreadNotifsCount > 0 && (
+                    <span className="absolute top-2 right-2 w-4 h-4 bg-rose-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center animate-pulse">
+                      {unreadNotifsCount}
+                    </span>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Scrollable Main Content Area */}
         <div className="flex-grow p-4 lg:p-8 overflow-y-auto min-h-0 space-y-6">
           {/* Access Restriction Guard for Unauthorized Route */}
           {(() => {
-            const allowedIds = getNavItems().map(item => item.id);
-            if (allowedIds.length > 0 && !allowedIds.includes(activeSection)) {
+            const allowedIds = getNavItems().flatMap(item => item.children ? item.children.map(c => c.id) : [item.id]);
+            if (allowedIds.length > 0 && !allowedIds.includes(activeSection) && activeSection !== 'notifications') {
               return (
                 <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center space-y-4 shadow-sm my-8">
                   <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
@@ -1285,14 +1617,23 @@ const CrmPortal = () => {
             </div>
           )}
 
+          {/* SECTION: EMPLOYEES & DIRECTORY */}
+          {activeSection === 'employees' && (
+            <SuperAdminEmployeesView mode="employees" />
+          )}
+          {activeSection === 'employee_directory' && (
+            <SuperAdminEmployeesView mode="directory" />
+          )}
+          {activeSection === 'attendance' && (
+            <SuperAdminAttendanceView />
+          )}
+          {activeSection === 'follow_up_tasks' && (
+            <DailyFollowUpTasksWidget isFullPage={true} />
+          )}
+
           {/* SECTION: CLASSIFIED LISTINGS (SHIFTED FROM ADMIN) */}
           {activeSection === 'listings' && (
             <AdminClassifiedsView crmToken={crmToken} />
-          )}
-
-          {/* SECTION: BREEDER KCI VALIDATIONS (SHIFTED FROM ADMIN) */}
-          {activeSection === 'studs' && (
-            <AdminBreederVerificationView crmToken={crmToken} />
           )}
 
           {/* SECTION: REGISTERED USERS (SHIFTED FROM ADMIN) */}
@@ -1329,25 +1670,44 @@ const CrmPortal = () => {
 
           {/* SECTION 5: ORDERS LEDGER */}
           {activeSection === 'ecommerce' && (
-            <EcommerceManagerView crmToken={crmToken} />
+            <EcommerceManagerView
+              crmToken={crmToken}
+              hideInventory={
+                (crmUser?.roleId || '').toLowerCase() === 'crm_role_finance' ||
+                (crmUser?.department || '').toLowerCase().includes('finance') ||
+                (crmUser?.roleName || '').toLowerCase().includes('finance')
+              }
+            />
           )}
 
           {/* SECTION 6: FINANCE & PAYOUTS DESK */}
           {activeSection === 'finance' && (
-            <FinanceManagerView crmToken={crmToken} />
+            <FinanceManagerView
+              crmToken={crmToken}
+              refundsOnly={
+                (crmUser?.roleId || '').toLowerCase() === 'desig_ref_exec' ||
+                (crmUser?.designationId || '').toLowerCase() === 'desig_ref_exec' ||
+                (crmUser?.roleName || '').toLowerCase().includes('refund executive')
+              }
+            />
+          )}
+
+          {/* SECTION: ATTENDANCE-BASED MONTHLY PAYROLL */}
+          {activeSection === 'payroll' && (
+            <SuperAdminPayrollView />
           )}
 
           {/* SECTION: SUBSCRIPTION PLANS & PRICING */}
-          {activeSection === 'subscriptions' && isCrmAdmin && (
+          {activeSection === 'subscriptions' && (
             <div className="space-y-6">
               <SuperAdminSubscriptionPlansView />
             </div>
           )}
 
           {/* SECTION: CENTRAL WALLET & SERVICE PROVIDER PAYOUTS */}
-          {activeSection === 'wallet' && isCrmAdmin && (
+          {activeSection === 'wallet' && (
             <div className="space-y-6">
-              <SuperAdminPlatformWalletView />
+              <SuperAdminPlatformWalletView crmToken={crmToken} />
             </div>
           )}
 
@@ -1374,7 +1734,7 @@ const CrmPortal = () => {
           )}
 
           {/* SECTION: COOKIE CONSENT LOGS */}
-          {activeSection === 'consents' && isCrmAdmin && (
+          {activeSection === 'consents' && (
             <div className="bg-white rounded-xl border border-[#E3EBE5] p-6 space-y-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#E3EBE5] pb-3">
                 <div>
@@ -1539,6 +1899,72 @@ const CrmPortal = () => {
             </div>
           )}
 
+          {/* SECTION: LEAVE MANAGEMENT */}
+          {activeSection === 'leaves' && (
+            <CrmLeaveManagementView
+              isSuperAdminView={isCrmAdmin}
+              crmToken={crmToken}
+              crmUser={crmUser}
+              isDeptHead={isDeptHead}
+            />
+          )}
+
+          {/* SECTION: MARKETING REGISTRATION ANALYTICS */}
+          {activeSection === 'marketing_stats' && (
+            <MarketingRegistrationStatsView crmToken={crmToken} />
+          )}
+
+          {/* SECTION: FINANCE & PROFIT ANALYTICS */}
+          {activeSection === 'finance_analytics' && (
+            <FinanceAnalyticsView crmToken={crmToken} />
+          )}
+
+          {/* SECTION: DAILY WORK REPORT */}
+          {activeSection === 'work_reports' && (
+            <CrmWorkReportView
+              isSuperAdminView={isCrmAdmin}
+              isTeamManagerView={
+                isDeptHead &&
+                (crmUser?.roleId === 'crm_role_marketing' ||
+                  crmUser?.roleId === 'crm_role_finance' ||
+                  (crmUser?.department || '').toLowerCase().includes('marketing') ||
+                  (crmUser?.department || '').toLowerCase().includes('finance'))
+              }
+              crmToken={crmToken}
+              crmUser={crmUser}
+              onReportSubmitted={setHasSubmittedWorkReportToday}
+              onSubmitAndLogout={performLogout}
+            />
+          )}
+
+          {/* SECTION: NOTIFICATION MESSAGES (FULL PAGE VIEW) */}
+          {activeSection === 'notifications' && (
+            <CrmNotificationCenterView
+              crmToken={crmToken}
+              crmUser={crmUser}
+              notifications={notifications}
+              setNotifications={setNotifications}
+              loadNotifications={loadNotifications}
+              onNavigateSection={(sec) => setActiveSection(sec)}
+            />
+          )}
+
+          {/* SECTION: PROFILE & SETTINGS (ALL DASHBOARDS) */}
+          {activeSection === 'profile_settings' && (
+            <ProfileSettingsView
+              user={crmUser}
+              token={crmToken}
+              onProfileUpdated={(updated) => {
+                const nextUser = { ...crmUser, ...updated };
+                setCrmUser(nextUser);
+                try {
+                  sessionStorage.setItem(CRM_USER_KEY, JSON.stringify(nextUser));
+                  localStorage.setItem(CRM_USER_KEY, JSON.stringify(nextUser));
+                } catch (_) {}
+              }}
+            />
+          )}
+
           {/* SECTION 12: TASK MANAGEMENT SYSTEM & WORKFLOW (PHASE 6) */}
           {activeSection === 'tasks' && (
             <div className="bg-white rounded-xl border border-[#E3EBE5] shadow-xs overflow-hidden">
@@ -1573,7 +1999,82 @@ const CrmPortal = () => {
                 </div>
               </div>
 
-              <div className="p-5 space-y-3">
+              <div className="p-5 space-y-4">
+                {/* Team Member Progress Overview */}
+                {deptStaff.filter(s => !s.isHead && s.id !== crmUser?.id).length > 0 && (
+                  <div className="bg-[#FAFBF9] border border-[#E3EBE5] rounded-xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-primary">
+                          Team Member Progress & Workload
+                        </h4>
+                        <p className="text-[11px] text-gray-500">
+                          Click any team member to filter their assigned tasks and completion status.
+                        </p>
+                      </div>
+                      {taskAssigneeFilter !== 'ALL' && (
+                        <button
+                          type="button"
+                          onClick={() => setTaskAssigneeFilter('ALL')}
+                          className="px-2.5 py-1 text-[11px] font-bold text-primary bg-white border border-[#E3EBE5] rounded-md hover:bg-gray-50 cursor-pointer"
+                        >
+                          Show All Team Members
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {deptStaff
+                        .filter(s => !s.isHead && s.id !== crmUser?.id)
+                        .map(member => {
+                          const mTasks = tasks.filter(t =>
+                            (t.assignedToId && t.assignedToId === member.id) ||
+                            (t.assignedTo && member.name && t.assignedTo.toLowerCase() === member.name.toLowerCase()) ||
+                            (t.assignedTo && member.roleName && t.assignedTo.toLowerCase() === member.roleName.toLowerCase()) ||
+                            (t.assignedToEmail && member.email && t.assignedToEmail.toLowerCase() === member.email.toLowerCase())
+                          );
+                          const mTotal = mTasks.length;
+                          const mDone = mTasks.filter(t => (t.status || '').toLowerCase() === 'completed' || t.completed).length;
+                          const mPending = mTotal - mDone;
+                          const mPct = mTotal > 0 ? Math.round((mDone / mTotal) * 100) : 0;
+                          const isSelected = taskAssigneeFilter === member.id;
+                          const lastLoginRaw = member.lastLogin || member.last_login;
+
+                          return (
+                            <button
+                              key={member.id}
+                              type="button"
+                              onClick={() => setTaskAssigneeFilter(isSelected ? 'ALL' : member.id)}
+                              className={`p-3.5 rounded-xl border text-left transition cursor-pointer space-y-2 ${
+                                isSelected
+                                  ? 'bg-emerald-50/80 border-[#1c4b3a] shadow-xs'
+                                  : 'bg-white border-[#E3EBE5] hover:border-emerald-300'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <span className="font-bold text-xs text-slate-900 block truncate">{member.name}</span>
+                                  <span className="text-[10px] text-slate-500 block truncate">{member.roleName || member.designationName || 'Executive'}</span>
+                                </div>
+                                <span className="text-[11px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                                  {mPct}%
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div className="h-full bg-[#1c4b3a] rounded-full transition-all" style={{ width: `${mPct}%` }} />
+                              </div>
+                              <div className="flex items-center justify-between text-[10px] text-slate-500">
+                                <span>Assigned: <strong className="text-slate-800">{mTotal}</strong> • Done: <strong className="text-emerald-700">{mDone}</strong> • Open: <strong className="text-amber-600">{mPending}</strong></span>
+                              </div>
+                              <div className="text-[10px] text-slate-400">
+                                Last Login: {lastLoginRaw ? new Date(lastLoginRaw).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Not logged in'}
+                              </div>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
                 {filteredTasks.length === 0 ? (
                   <div className="text-center py-12 text-gray-400 text-xs italic">
                     No tasks currently match this status filter.
@@ -1855,6 +2356,32 @@ const CrmPortal = () => {
               </div>
 
               <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Assign To Team Member *</label>
+                <select
+                  required
+                  value={newTaskForm.assignedToId}
+                  onChange={(e) => {
+                    const m = deptStaff.find(s => s.id === e.target.value);
+                    setNewTaskForm({
+                      ...newTaskForm,
+                      assignedToId: e.target.value,
+                      assignedTo: m ? m.name : ''
+                    });
+                  }}
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#0F2E23] bg-white"
+                >
+                  <option value="">-- Select Team Member --</option>
+                  {deptStaff
+                    .filter(s => !s.isHead && s.id !== crmUser?.id)
+                    .map(s => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.roleName || s.designationName || 'Support Executive'})
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
                 <label className="text-[11px] font-bold text-slate-700 block mb-1">Client Name</label>
                 <input
                   type="text"
@@ -1908,6 +2435,114 @@ const CrmPortal = () => {
           </div>
         </div>
       )}
+
+      {/* Logout Reminder Alert Box when Daily Work Report is not submitted */}
+      {showLogoutReportAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in zoom-in-95 duration-150 border border-amber-200">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <AlertTriangle size={20} />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Daily Work Report Reminder</h3>
+                <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                  You have not submitted your <strong>Daily Work Report</strong> for today yet. Would you like to enter it before logging out?
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={performLogout}
+                className="px-4 py-2 rounded-full border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+              >
+                Logout Anyway
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLogoutReportAlert(false);
+                  setActiveSection('work_reports');
+                }}
+                className="px-5 py-2 rounded-full bg-[#0F2E23] hover:bg-[#1a4a39] text-white text-xs font-semibold cursor-pointer"
+              >
+                Submit Work Report
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Bottom-Right Shift Timing & Schedule Browser Notification Stack */}
+      {!isCrmAdmin && (() => {
+        const seenShiftKeys = new Set();
+        const visibleShiftNotifs = notifications
+          .filter((n) => {
+            if (
+              n.notification_type !== 'Shift' ||
+              n.is_read ||
+              dismissedShiftNotifIds.includes(n.id)
+            ) {
+              return false;
+            }
+            const dedupeKey = `${n.title || ''}::${n.message || ''}`;
+            if (seenShiftKeys.has(dedupeKey)) return false;
+            seenShiftKeys.add(dedupeKey);
+            return true;
+          })
+          .slice(0, 1);
+        if (visibleShiftNotifs.length === 0) return null;
+        return (
+          <div className="fixed bottom-24 right-6 z-[140] flex flex-col gap-3 max-w-sm w-[calc(100vw-3rem)] pointer-events-auto">
+            {visibleShiftNotifs.map((n) => (
+              <div
+                key={n.id}
+                className="bg-white rounded-2xl shadow-2xl border-2 border-[#0F2E23]/20 overflow-hidden animate-in slide-in-from-right duration-200"
+              >
+                <div className="px-4 py-2.5 bg-[#0F2E23] text-white flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <Clock size={14} className="text-[#F3CE65] shrink-0" />
+                    <span className="truncate">{n.title || 'Shift Schedule Update'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAcknowledgeShiftNotif(n.id)}
+                    className="text-white/70 hover:text-white cursor-pointer shrink-0"
+                    title="Dismiss"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div className="p-4 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">
+                      {n.target_scope === 'all'
+                        ? 'All Employees'
+                        : n.target_department
+                          ? `Dept: ${n.target_department}`
+                          : 'Shift Notice'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed break-words">{n.message}</p>
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleAcknowledgeShiftNotif(n.id)}
+                      className="px-3.5 py-1.5 rounded-full bg-[#0F2E23] hover:bg-[#194636] text-white text-[11px] font-bold transition cursor-pointer"
+                    >
+                      Acknowledge
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
+      {/* Floating Daily Follow-up Tasks Launcher & Widget */}
+      <DailyFollowUpTasksWidget crmToken={crmToken} crmUser={crmUser} />
+
     </div>
   );
 };

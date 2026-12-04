@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Provider } from 'react-redux';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Provider, useSelector } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
 import { store } from './store/index.js';
 import MainLayout from './layouts/MainLayout.jsx';
@@ -51,10 +51,12 @@ const About = lazyWithRetry(() => import('./pages/About.jsx'), 'About');
 const Contact = lazyWithRetry(() => import('./pages/Contact.jsx'), 'Contact');
 const Login = lazyWithRetry(() => import('./pages/Login.jsx'), 'Login');
 const ForgotPassword = lazyWithRetry(() => import('./pages/ForgotPassword.jsx'), 'ForgotPassword');
+const ResetPassword = lazyWithRetry(() => import('./pages/ResetPassword.jsx'), 'ResetPassword');
 const AdminDashboard = lazyWithRetry(() => import('./pages/dashboards/AdminDashboard.jsx'), 'AdminDashboard');
 const SuperAdminDashboard = lazyWithRetry(() => import('./pages/dashboards/SuperAdminDashboard.jsx'), 'SuperAdminDashboard');
 const ServiceProviderDashboard = lazyWithRetry(() => import('./pages/dashboards/ServiceProviderDashboard.jsx'), 'ServiceProviderDashboard');
 const CrmPortal = lazyWithRetry(() => import('./pages/crm/CrmPortal.jsx'), 'CrmPortal');
+const Notifications = lazyWithRetry(() => import('./pages/Notifications.jsx'), 'Notifications');
 const NotFound = lazyWithRetry(() => import('./pages/NotFound.jsx'), 'NotFound');
 
 // India Pet Hub Pillars
@@ -74,6 +76,72 @@ const PetInsurance = lazy(() => import('./pages/services/PetInsurance.jsx'));
 const VeterinaryServices = lazy(() => import('./pages/services/VeterinaryServices.jsx'));
 const ChatConsole = lazy(() => import('./pages/ChatConsole.jsx'));
 
+const PROTECTED_PATH_PREFIXES = [
+  '/account',
+  '/checkout',
+  '/chat',
+  '/dashboard',
+  '/provider-dashboard',
+  '/provider/dashboard',
+];
+
+const hasActiveSessionToken = () => {
+  try {
+    const tok = localStorage.getItem('joshpetshub_token');
+    return Boolean(tok && tok !== 'null' && tok !== 'undefined');
+  } catch (_) {
+    return false;
+  }
+};
+
+const ProtectedRoute = ({ children, redirectTo = '/login' }) => {
+  const { isAuthenticated, isRestoringSession } = useSelector((state) => state.auth);
+  const location = useLocation();
+  if (isRestoringSession && hasActiveSessionToken()) {
+    return <PageLoader />;
+  }
+  if (!isAuthenticated || !hasActiveSessionToken()) {
+    return <Navigate to={redirectTo} state={{ from: location.pathname + location.search }} replace />;
+  }
+  return children;
+};
+
+const BfCacheLogoutGuard = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useSelector((state) => state.auth);
+
+  useEffect(() => {
+    const enforceAuthOnProtectedPath = () => {
+      const path = window.location.pathname.toLowerCase();
+      const isProtected = PROTECTED_PATH_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+      if (isProtected && (!isAuthenticated || !hasActiveSessionToken())) {
+        const target = path.includes('provider') || path === '/dashboard' ? '/login?role=provider' : '/login';
+        navigate(target, { replace: true });
+      }
+    };
+
+    const handlePageShow = (e) => {
+      if (e.persisted) {
+        const path = window.location.pathname.toLowerCase();
+        const isProtected = PROTECTED_PATH_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+        if (isProtected && !hasActiveSessionToken()) {
+          window.location.replace('/login');
+        }
+      }
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('popstate', enforceAuthOnProtectedPath);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('popstate', enforceAuthOnProtectedPath);
+    };
+  }, [isAuthenticated, location.pathname, navigate]);
+
+  return null;
+};
+
 function App() {
   useEffect(() => {
     fetchSubscriptionPlans();
@@ -84,6 +152,7 @@ function App() {
       <ErrorBoundary>
         <BrowserRouter>
           <ScrollToTop />
+          <BfCacheLogoutGuard />
           {/* Global Guest Auth Popup Modal */}
           <AuthModal />
         {/* Toast Alerts Overlay */}
@@ -125,7 +194,7 @@ function App() {
               
               {/* Cart & Checkout */}
               <Route path="cart" element={<Cart />} />
-              <Route path="checkout" element={<Checkout />} />
+              <Route path="checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
               <Route path="wishlist" element={<Wishlist />} />
               
               {/* Editorial / Info */}
@@ -139,9 +208,10 @@ function App() {
               <Route path="contact" element={<Contact />} />
               
               {/* User Account */}
-              <Route path="account" element={<AccountDashboard />} />
+              <Route path="account" element={<ProtectedRoute><AccountDashboard /></ProtectedRoute>} />
               <Route path="login" element={<Login />} />
               <Route path="forgot-password" element={<ForgotPassword />} />
+              <Route path="reset-password" element={<ResetPassword />} />
               <Route path="signup" element={<Login />} />
               <Route path="register" element={<Login />} />
               <Route path="provider-register" element={<Login />} />
@@ -155,6 +225,7 @@ function App() {
               <Route path="adopt/:id" element={<AdoptionPetDetail />} />
               <Route path="breeding" element={<BreedingDirectory />} />
               <Route path="services" element={<ServiceBooking />} />
+              <Route path="premium-services" element={<ServiceBooking />} />
               <Route path="grooming" element={<GroomingServices />} />
               <Route path="services/grooming" element={<GroomingServices />} />
               <Route path="hostel" element={<HostelServices />} />
@@ -178,12 +249,13 @@ function App() {
               <Route path="services/veterinary" element={<VeterinaryServices />} />
               <Route path="vet" element={<VeterinaryServices />} />
               <Route path="consult-a-vet" element={<VeterinaryServices />} />
-              <Route path="chat" element={<ChatConsole />} />
+              <Route path="chat" element={<ProtectedRoute><ChatConsole /></ProtectedRoute>} />
+              <Route path="notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
 
               {/* Service Provider Platform */}
-              <Route path="dashboard" element={<ServiceProviderDashboard />} />
-              <Route path="provider-dashboard" element={<ServiceProviderDashboard />} />
-              <Route path="provider/dashboard" element={<ServiceProviderDashboard />} />
+              <Route path="dashboard" element={<ProtectedRoute redirectTo="/login?role=provider"><ServiceProviderDashboard /></ProtectedRoute>} />
+              <Route path="provider-dashboard" element={<ProtectedRoute redirectTo="/login?role=provider"><ServiceProviderDashboard /></ProtectedRoute>} />
+              <Route path="provider/dashboard" element={<ProtectedRoute redirectTo="/login?role=provider"><ServiceProviderDashboard /></ProtectedRoute>} />
             </Route>
 
             {/* Admin Panels - Completely shifted into CRM (/crm) */}
@@ -191,10 +263,8 @@ function App() {
             <Route path="admin" element={<Navigate to="/crm" replace />} />
             <Route path="admin/*" element={<Navigate to="/crm" replace />} />
 
-            {/* Super Admin Panel - Single unified access route: /superadmin */}
-            <Route path="superadmin" element={<SuperAdminDashboard />} />
-            <Route path="superadmin.com" element={<Navigate to="/superadmin" replace />} />
-            <Route path="superadmin/dashboard" element={<Navigate to="/superadmin" replace />} />
+            {/* Super Admin Panel - Single unified access route: /superadmin-erp */}
+            <Route path="superadmin-erp" element={<SuperAdminDashboard />} />
 
             {/* Standalone Enterprise CRM Operations Portal */}
             <Route path="crm" element={<CrmPortal />} />

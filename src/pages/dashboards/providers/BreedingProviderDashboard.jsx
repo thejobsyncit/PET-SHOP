@@ -41,21 +41,54 @@ const ListingsModule = ({ user }) => {
   };
   const [formData, setFormData] = useState(initialFormState);
 
-  const refreshStuds = () => {
-    const allPets = getStoredMatingPets() || [];
-    const myPets = Array.isArray(allPets) ? allPets.filter(p => p && (
-      p.parentName === user?.name || 
-      p.parentName === user?.businessName ||
-      p.parentPhone === user?.mobile || 
-      p.whatsappNumber === user?.mobile ||
-      p.providerEmail === user?.email ||
-      p.email === user?.email
-    )) : [];
+  const refreshStuds = async () => {
+    const localPets = getStoredMatingPets() || [];
+    let serverPets = [];
+    try {
+      const res = await apiRequest('/breeding');
+      if (res?.success && Array.isArray(res.studs)) {
+        serverPets = res.studs;
+      }
+    } catch (_) {}
+
+    const mergedMap = new Map();
+    [...serverPets, ...localPets].forEach((p) => {
+      if (!p) return;
+      const pid = String(p.id || p._id || '');
+      if (pid && !mergedMap.has(pid)) {
+        mergedMap.set(pid, { ...p, id: p.id || pid });
+      }
+    });
+    const allPets = Array.from(mergedMap.values());
+
+    const uEmail = (user?.email || '').toLowerCase().trim();
+    const isMainOrAdmin =
+      uEmail === 'elitebreed@joshpetshub.com' ||
+      user?.role === 'ADMIN' ||
+      user?.role === 'SUPERADMIN';
+
+    const myPets = allPets.filter((p) => {
+      if (!p) return false;
+      const pEmail = (p.providerEmail || p.email || '').toLowerCase().trim();
+      const ownsExplicitly = Boolean(
+        (user?.name && p.parentName === user.name) ||
+        (user?.businessName && p.parentName === user.businessName) ||
+        (user?.mobile && (p.parentPhone === user.mobile || p.whatsappNumber === user.mobile)) ||
+        (uEmail && pEmail && pEmail === uEmail)
+      );
+      if (ownsExplicitly) return true;
+      // Platform directory listings without a conflicting providerEmail are also shown so user & provider catalogs stay in sync
+      if (isMainOrAdmin && (!pEmail || pEmail === 'elitebreed@joshpetshub.com')) return true;
+      if (!pEmail) return true;
+      return false;
+    });
     setStuds(myPets);
   };
 
   useEffect(() => {
     refreshStuds();
+    window.addEventListener('mating-pets-updated', refreshStuds);
+    return () => window.removeEventListener('mating-pets-updated', refreshStuds);
   }, [user]);
 
   const isVerified = Boolean(
@@ -125,6 +158,7 @@ const ListingsModule = ({ user }) => {
   const handleDelete = (id, name) => {
     if (window.confirm(`Are you sure you want to remove "${name}" from your active stud listings?`)) {
       deleteMatingPet(id);
+      apiRequest(`/breeding/${id}`, { method: 'DELETE' }).catch(() => {});
       setStuds(prev => prev.filter(s => s.id !== id));
       toast.success(`"${name}" removed from stud listings.`);
       setShowModal(false);
@@ -194,6 +228,7 @@ const ListingsModule = ({ user }) => {
         geneticTested: formData.geneticTested
       };
       saveMatingPet(petObj);
+      apiRequest('/breeding', { method: 'POST', body: JSON.stringify(petObj) }).catch(() => {});
       setStuds(prev => [petObj, ...prev]);
       toast.success(`🎉 "${petObj.name}" added to your stud listings!`);
     }

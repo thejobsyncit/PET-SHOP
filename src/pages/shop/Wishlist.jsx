@@ -129,7 +129,7 @@ const Wishlist = () => {
         )}
       </div>
 
-      {loading ? (
+      {loading && items.length === 0 ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4].map(idx => (
             <div key={idx} className="bg-white border border-beige h-[380px] animate-pulse"></div>
@@ -195,7 +195,7 @@ const Wishlist = () => {
             return (
               <div 
                 key={pId}
-                className="card-premium relative bg-white flex flex-col justify-between h-[390px] border border-beige shadow-xs hover:shadow-md transition"
+                className="card-premium relative bg-white flex flex-col justify-between h-full border border-beige shadow-xs hover:shadow-md transition"
               >
                 {/* Remove Button */}
                 <button
@@ -209,7 +209,7 @@ const Wishlist = () => {
                 {/* Image */}
                 <div 
                   onClick={() => navigate(targetLink)}
-                  className="relative aspect-square overflow-hidden bg-white p-2 border-b border-beige cursor-pointer flex items-center justify-center group"
+                  className="relative aspect-square w-full shrink-0 overflow-hidden bg-white p-2 border-b border-beige cursor-pointer flex items-center justify-center group"
                 >
                   <img 
                     src={product.images?.[0] || product.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800'} 

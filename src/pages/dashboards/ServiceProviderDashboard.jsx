@@ -27,11 +27,14 @@ import {
   Wallet,
   Smartphone,
   ArrowLeft,
-  Copy
+  Copy,
+  ShoppingBag,
+  Package
 } from 'lucide-react';
 
 import { fetchSubscriptionStatus, fetchProfile, sanitizeUserForStorage, safeSetItem } from '../../store/slices/authSlice.js';
 import ProviderProfileCompletionView from '../../components/dashboards/ProviderProfileCompletionView.jsx';
+import ProfileSettingsView from '../../components/common/ProfileSettingsView.jsx';
 import SubscriptionModal, { PLANS, executeSubscriptionCheckout } from '../../components/widgets/SubscriptionModal.jsx';
 
 // Dedicated Provider Dashboards
@@ -102,8 +105,37 @@ const ServiceProviderDashboard = (props) => {
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
   const [selectedWallet, setSelectedWallet] = useState('PhonePe');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [myOrders, setMyOrders] = useState([]);
+  const [loadingMyOrders, setLoadingMyOrders] = useState(false);
 
   const typeParam = (searchParams.get('type') || searchParams.get('category') || '').toLowerCase().trim();
+  const tabParam = searchParams.get('tab');
+
+  useEffect(() => {
+    if (tabParam !== 'my-orders' || !isAuthenticated) return;
+    setLoadingMyOrders(true);
+    apiRequest('/orders/myorders')
+      .then((res) => {
+        if (res?.success && Array.isArray(res.orders)) {
+          setMyOrders(res.orders);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingMyOrders(false));
+  }, [tabParam, isAuthenticated]);
+
+  // Keep viewport anchored at top when switching Main Menu tabs in provider dashboards
+  useEffect(() => {
+    if (!tabParam) return;
+    const resetScroll = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetScroll();
+    const rafId = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [tabParam]);
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   const registeredCategory = user?.serviceCategory || user?.service_category || 'Pet Seller';
   const authorizedKey = getCanonicalServiceKey(registeredCategory);
@@ -273,8 +305,17 @@ const ServiceProviderDashboard = (props) => {
   const handleSubscriptionSuccess = (activatedSub) => {
     if (activatedSub) {
       setActiveSubscriptionOverride(activatedSub);
+      try {
+        const raw = localStorage.getItem('joshpetshub_user');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          parsed.subscription = activatedSub;
+          safeSetItem('joshpetshub_user', JSON.stringify(sanitizeUserForStorage(parsed)));
+        }
+      } catch (_) {}
     }
     setSelectedCheckoutPlan(null);
+    setIsRenewalModal(false);
     setShowSubscriptionModal(false);
     dispatch(fetchProfile());
     dispatch(fetchSubscriptionStatus());
@@ -1220,14 +1261,157 @@ const ServiceProviderDashboard = (props) => {
             serviceCategory={registeredCategory}
             isMandatory={false}
             onProfileSaved={(u) => {
+              dispatch(fetchProfile());
+              dispatch(fetchSubscriptionStatus());
               setShowProfileEditor(false);
               toast.success('Profile details updated successfully!');
             }}
           />
+          <div className="mt-8 pt-6 border-t border-slate-200">
+            <ProfileSettingsView
+              user={user}
+              token={localStorage.getItem('joshpetshub_token')}
+              onProfileUpdated={() => dispatch(fetchProfile())}
+            />
+          </div>
         </main>
       ) : (
         /* Render Dedicated Service Provider Dashboard */
         <div className="flex-1">
+          {/* Quick Utility Bar for Provider Shop Order History */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-end gap-2">
+            {tabParam === 'my-orders' ? (
+              <button
+                type="button"
+                onClick={() => setSearchParams({})}
+                className="px-3.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1.5 shadow-2xs cursor-pointer transition"
+              >
+                <ArrowLeft size={14} /> Back to {registeredCategory} Dashboard
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSearchParams({ tab: 'my-orders' })}
+                className="px-3.5 py-1.5 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-xl text-xs font-bold text-slate-700 hover:text-emerald-800 flex items-center gap-1.5 shadow-2xs cursor-pointer transition"
+              >
+                <ShoppingBag size={14} className="text-emerald-600" /> My Orders / Order History
+              </button>
+            )}
+          </div>
+
+          {tabParam === 'my-orders' ? (
+            <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-24 lg:pb-12">
+              <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Package size={20} />
+                  </div>
+                  <div>
+                    <h2 className="font-serif text-lg sm:text-xl font-bold text-slate-900">My Orders & Order History</h2>
+                    <p className="text-xs text-slate-500">Track products you purchased from the Josh Pets Hub Shop</p>
+                  </div>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold self-start sm:self-auto">
+                  {myOrders.length} {myOrders.length === 1 ? 'Order' : 'Orders'}
+                </span>
+              </div>
+
+              {loadingMyOrders ? (
+                <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-200">
+                  Loading your orders...
+                </div>
+              ) : myOrders.length === 0 ? (
+                <div className="bg-white rounded-2xl p-10 text-center space-y-3 border border-slate-200">
+                  <ShoppingBag size={36} className="mx-auto text-slate-300" />
+                  <h3 className="font-serif text-lg font-bold text-slate-800">No Shop Orders Yet</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    Products you purchase from the Shop will appear here with order details, payment info, expected delivery date, and delivery status.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/shop')}
+                    className="mt-2 px-5 py-2.5 bg-[#0F2E23] text-white text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer hover:bg-[#184435] transition"
+                  >
+                    Browse Shop
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {myOrders.map((ord) => {
+                    const oid = ord._id || ord.id;
+                    const oItems = ord.orderItems || ord.order_items || [];
+                    const totalAmt = ord.pricing?.total ?? ord.totalPrice ?? 0;
+                    const createdLabel = ord.createdAt || ord.created_at
+                      ? new Date(ord.createdAt || ord.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                      : 'Recent';
+                    const expectedLabel = new Date(
+                      ord.expectedDeliveryDate ||
+                      ord.expected_delivery_date ||
+                      (new Date(ord.createdAt || ord.created_at || Date.now()).getTime() + 5 * 86400000)
+                    ).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                    const shipStatus = ord.shippingStatus || ord.shipping_status || 'Pending';
+                    const payStatus = ord.isPaid || ord.is_paid || ord.paymentResult?.status === 'Completed' ? 'Paid' : (ord.paymentResult?.status || ord.payment_result?.status || 'Pending');
+
+                    return (
+                      <div key={oid} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4 text-xs">
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                          <div>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase">Order ID</p>
+                            <p className="font-mono font-bold text-slate-800 truncate">{oid}</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase">Order Date</p>
+                            <p className="font-semibold text-slate-700">{createdLabel}</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase">Expected Delivery</p>
+                            <p className="font-semibold text-emerald-700">{expectedLabel}</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase">Payment</p>
+                            <p className="font-semibold text-slate-700">{ord.paymentMethod || ord.payment_method || 'Online'} • {payStatus}</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase">Delivery Status</p>
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-100 text-amber-800">
+                              {shipStatus}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="divide-y divide-slate-100">
+                          {oItems.map((it, i) => (
+                            <div key={i} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <img
+                                  src={it.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800'}
+                                  alt={it.name}
+                                  className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <p className="font-bold text-slate-800 truncate">{it.name}</p>
+                                  <p className="text-slate-500">Qty: {it.quantity || 1} × ₹{Number(it.price || 0).toLocaleString('en-IN')}</p>
+                                </div>
+                              </div>
+                              <span className="font-bold text-slate-900 shrink-0">
+                                ₹{((Number(it.price) || 0) * (it.quantity || 1)).toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                          <span className="text-slate-500 font-semibold">Total Order Amount</span>
+                          <span className="text-sm font-black text-emerald-800">₹{Number(totalAmt).toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </main>
+          ) : (
+            <>
           {/* Verification Pending Notice Banner */}
           {!isVerified && (
             <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-2">
@@ -1301,6 +1485,8 @@ const ServiceProviderDashboard = (props) => {
             // 11. Pet Classifieds / Seller / Default
             return <PetSellerDashboard {...safeProps} />;
           })()}
+            </>
+          )}
         </div>
       )}
 

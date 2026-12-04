@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { safeSetItem, safeGetItem } from '../../../../utils/safeStorage.js';
+import { guardProviderVerifiedAction } from '../../../../utils/providerVerification.js';
 import PetBreedDropdown from '../../../../components/ui/PetBreedDropdown.jsx';
 import ProviderWalletPayoutView from '../../../../components/dashboards/ProviderWalletPayoutView.jsx';
 import { apiRequest } from '../../../../services/api.js';
@@ -297,6 +298,7 @@ const VetProviderContent = ({ activeTab, currentProvider }) => {
   };
 
   const handleSaveServices = () => {
+    if (!guardProviderVerifiedAction(user, 'post or publish veterinary services')) return;
     // 1. Persist to services_fees storage
     saveVetServicesFees(servicesState, specializations);
 
@@ -749,6 +751,7 @@ const VetProviderContent = ({ activeTab, currentProvider }) => {
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'publish clinic profile to the directory')) return;
     updateVetProfile(profile);
     toast.success('Doctor & Clinic profile saved and published to directory!');
   };

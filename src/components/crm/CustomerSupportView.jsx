@@ -213,13 +213,19 @@ const CustomerSupportView = ({
   // HIERARCHICAL TASK WORKFLOW HANDLERS
   // -------------------------------------------------------------
 
-  // 1. Manager Pushes Task to Customer Support Team Lead
+  // 1. Manager Assigns Task directly to selected Team Member
   const handlePushTaskToLead = async (e) => {
     e.preventDefault();
     if (!pushForm.title.trim()) {
       toast.error('Task title is required.');
       return;
     }
+
+    const subordinates = (staffRoster || []).filter(s => !s.isHead && s.id !== crmUser?.id);
+    const chosenMember =
+      subordinates.find(s => s.id === pushForm.assignedToId) ||
+      subordinates[0] ||
+      { id: crmUser?.id, name: crmUser?.name || 'Customer Support Executive' };
 
     try {
       const payload = {
@@ -228,8 +234,9 @@ const CustomerSupportView = ({
         category: pushForm.category,
         priority: pushForm.priority,
         department: 'Customer Support',
-        assignedTo: 'Customer Support Team Lead',
-        assignedToId: 'crm_usr_support_lead',
+        assignedTo: chosenMember.name,
+        assignedToId: chosenMember.id,
+        assignedToEmail: chosenMember.email || '',
         customerName: pushForm.customerName.trim(),
         customerPhone: pushForm.customerPhone.trim(),
         dueDate: pushForm.dueDate ? new Date(pushForm.dueDate).toISOString() : new Date(Date.now() + 86400000).toISOString()
@@ -242,7 +249,7 @@ const CustomerSupportView = ({
       });
 
       if (res?.success) {
-        toast.success('Task pushed to Customer Support Team Lead (Arun Patel)!');
+        toast.success(`Task assigned to ${chosenMember.name}!`);
         setShowPushModal(false);
         setPushForm({
           title: '',
@@ -507,7 +514,7 @@ const CustomerSupportView = ({
                   Hierarchical Delegation & Staff Tracking Desk
                 </h2>
                 <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-                  Manager pushes issues to <strong className="text-white">Customer Support Team Lead</strong>, who assigns to specialized Executives. Status and resolution descriptions reflect live across dashboards upon employee submission.
+                  Manager creates and assigns issues directly to <strong className="text-white">Support Executives</strong> by name. Status, login times, and completion progress reflect live across dashboards.
                 </p>
               </div>
 
@@ -519,7 +526,7 @@ const CustomerSupportView = ({
                   className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#c29f2f] text-[#071711] font-black text-xs rounded-xl shadow-lg transition flex items-center gap-2 shrink-0 cursor-pointer"
                 >
                   <Plus size={16} />
-                  <span>Push Task to Team Lead</span>
+                  <span>Create & Assign Task</span>
                 </button>
               )}
             </div>
@@ -1196,11 +1203,22 @@ const CustomerSupportView = ({
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-sky-50 border border-sky-100 text-xs text-sky-900 flex items-center gap-2">
-                <CornerDownRight size={14} className="shrink-0 text-[#0284C7]" />
-                <span>
-                  This task will route directly to <strong>Customer Support Team Lead (Arun Patel)</strong>, who will assign it to an executive.
-                </span>
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-slate-700 block">Assign To Team Member *</label>
+                <select
+                  value={pushForm.assignedToId || ''}
+                  onChange={(e) => setPushForm({ ...pushForm, assignedToId: e.target.value })}
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#0284C7] bg-white"
+                >
+                  <option value="">-- Select Team Member --</option>
+                  {(staffRoster || [])
+                    .filter(s => !s.isHead && s.id !== crmUser?.id)
+                    .map(s => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.roleName || s.designationName || 'Executive'})
+                      </option>
+                    ))}
+                </select>
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">

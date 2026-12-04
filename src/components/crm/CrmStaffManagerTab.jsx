@@ -74,6 +74,15 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
   );
 
   const myDepartment = crmUser?.department || 'Customer Support';
+  const isMarketingManager = Boolean(
+    !isGlobalAdmin &&
+    (userRoleId === 'crm_role_marketing' || userRole.includes('marketing manager') || userDept.includes('marketing'))
+  );
+  const isFinanceManager = Boolean(
+    !isGlobalAdmin &&
+    (userRoleId === 'crm_role_finance' || userRole.includes('finance manager') || userDept.includes('finance'))
+  );
+  const isRestrictedTeamManager = isMarketingManager || isFinanceManager;
 
   const [activeTab, setActiveTab] = useState('staff'); // 'staff' | 'roles'
   const [staffList, setStaffList] = useState(() => {
@@ -92,6 +101,7 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
       return SEED_CRM_ROLES;
     }
   });
+  const [tasksList, setTasksList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -151,9 +161,10 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
     setLoading(true);
     try {
       const headers = getReqHeaders();
-      const [rolesRes, staffRes] = await Promise.all([
+      const [rolesRes, staffRes, tasksRes] = await Promise.all([
         apiRequest('/crm/admin/roles', headers),
-        apiRequest('/crm/admin/staff', headers)
+        apiRequest('/crm/admin/staff', headers),
+        apiRequest('/crm/tasks', headers).catch(() => ({ success: false }))
       ]);
 
       if (rolesRes && rolesRes.success && Array.isArray(rolesRes.roles) && rolesRes.roles.length > 0) {
@@ -163,6 +174,9 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
       if (staffRes && staffRes.success && Array.isArray(staffRes.staff) && staffRes.staff.length > 0) {
         setStaffList(staffRes.staff);
         try { localStorage.setItem('joshpetshub_crm_staff', JSON.stringify(staffRes.staff)); } catch (_) {}
+      }
+      if (tasksRes && tasksRes.success && Array.isArray(tasksRes.tasks)) {
+        setTasksList(tasksRes.tasks);
       }
     } catch (err) {
       console.warn('Failed to load live CRM admin data, preserving active configuration:', err);
@@ -190,11 +204,19 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
     if (isGlobalAdmin) return true;
     const deptMatch = (r.department || '').toLowerCase().includes(myDepartment.toLowerCase()) ||
                       myDepartment.toLowerCase().includes((r.department || '').toLowerCase());
-    return deptMatch && !r.isHead;
+    const isManagerRole = Boolean(
+      r.isHead ||
+      r.id === 'crm_role_marketing' ||
+      r.id === 'crm_role_finance' ||
+      (r.name || '').toLowerCase().includes('marketing manager') ||
+      (r.name || '').toLowerCase().includes('finance manager')
+    );
+    return deptMatch && !isManagerRole;
   });
 
   // Staff Form Handlers
   const handleOpenAddStaff = () => {
+    if (isRestrictedTeamManager) return;
     setEditingStaffId(null);
     setStaffName('');
     setStaffEmail('');
@@ -212,7 +234,8 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
     setStaffName(staff.name || '');
     setStaffEmail(staff.email || '');
     setStaffPassword(staff.password || '');
-    setStaffRole(staff.roleId || rolesList[0]?.id || '');
+    const validRoleMatch = availableRolesForCreation.some(r => r.id === staff.roleId);
+    setStaffRole(validRoleMatch ? staff.roleId : (availableRolesForCreation[0]?.id || rolesList[0]?.id || ''));
     setStaffPhone(staff.phone || '');
     setStaffDepartment(staff.department || myDepartment);
     setStaffIsActive(staff.isActive !== false);
@@ -222,6 +245,10 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
 
   const handleSaveStaff = async (e) => {
     e.preventDefault();
+    if (isRestrictedTeamManager && !editingStaffId) {
+      toast.error('Department Manager cannot create new staff accounts.');
+      return;
+    }
     if (!staffName.trim() || !staffEmail.trim() || !staffRole) {
       toast.error('Name, Email and Assigned Designation are required.');
       return;
@@ -233,15 +260,17 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
     }
 
     setSavingStaff(true);
-    const payload = {
-      name: staffName.trim(),
-      email: staffEmail.trim().toLowerCase(),
-      password: staffPassword.trim(),
-      roleId: staffRole,
-      phone: staffPhone.trim(),
-      department: isGlobalAdmin ? staffDepartment.trim() : myDepartment,
-      isActive: staffIsActive
-    };
+    const payload = (isRestrictedTeamManager && editingStaffId)
+      ? { roleId: staffRole }
+      : {
+          name: staffName.trim(),
+          email: staffEmail.trim().toLowerCase(),
+          password: staffPassword.trim(),
+          roleId: staffRole,
+          phone: staffPhone.trim(),
+          department: isGlobalAdmin ? staffDepartment.trim() : myDepartment,
+          isActive: staffIsActive
+        };
 
     try {
       const headers = getReqHeaders();
@@ -512,7 +541,9 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
               <p className="text-xs text-gray-500 mt-0.5">
                 {isGlobalAdmin
                   ? 'Universal administrative control across all departments.'
-                  : `You have restricted authority to create subordinate designations, provision employee accounts, and assign tasks within ${myDepartment}.`}
+                  : isRestrictedTeamManager
+                    ? `View all employees under ${myDepartment}, manage subordinate designations, and change employee roles within your department.`
+                    : `You have restricted authority to create subordinate designations, provision employee accounts, and assign tasks within ${myDepartment}.`}
               </p>
             </div>
           </div>
@@ -529,13 +560,15 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
             </button>
 
             {activeTab === 'staff' ? (
-              <button
-                type="button"
-                onClick={handleOpenAddStaff}
-                className="btn-primary-premium !py-2 !px-4 !text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                <UserPlus size={16} /> ADD DEPARTMENT EMPLOYEE
-              </button>
+              !isRestrictedTeamManager && (
+                <button
+                  type="button"
+                  onClick={handleOpenAddStaff}
+                  className="btn-primary-premium !py-2 !px-4 !text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <UserPlus size={16} /> ADD DEPARTMENT EMPLOYEE
+                </button>
+              )
             ) : (
               <button
                 type="button"
@@ -618,13 +651,30 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
                   <th className="py-3 px-4">Login Email ID</th>
                   <th className="py-3 px-4">Password Credential</th>
                   <th className="py-3 px-4">Designation</th>
+                  <th className="py-3 px-4">Last Login</th>
+                  <th className="py-3 px-4">Work Progress</th>
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-center">Task Assignment</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-beige/40">
-                {filteredStaff.map((staff) => (
+                {filteredStaff.map((staff) => {
+                  const memberTasks = tasksList.filter(t =>
+                    (t.assignedToId && t.assignedToId === staff.id) ||
+                    (t.assignedTo && staff.name && t.assignedTo.toLowerCase() === staff.name.toLowerCase()) ||
+                    (t.assignedTo && staff.roleName && t.assignedTo.toLowerCase() === staff.roleName.toLowerCase()) ||
+                    (t.assignedToEmail && staff.email && t.assignedToEmail.toLowerCase() === staff.email.toLowerCase())
+                  );
+                  const assignedCount = memberTasks.length;
+                  const completedCount = memberTasks.filter(t => (t.status || '').toLowerCase() === 'completed' || t.completed).length;
+                  const pct = assignedCount > 0 ? Math.round((completedCount / assignedCount) * 100) : 0;
+                  const lastLoginRaw = staff.lastLogin || staff.last_login;
+                  const lastLoginDisplay = lastLoginRaw
+                    ? new Date(lastLoginRaw).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                    : 'Not logged in';
+
+                  return (
                   <tr key={staff.id} className="hover:bg-gray-50/50 transition">
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2.5">
@@ -686,6 +736,27 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
                       </span>
                     </td>
 
+                    <td className="py-3.5 px-4">
+                      <span className="text-[11px] font-medium text-slate-700 whitespace-nowrap block">
+                        {lastLoginDisplay}
+                      </span>
+                    </td>
+
+                    <td className="py-3.5 px-4 min-w-[130px]">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-bold">
+                          <span className="text-slate-700">{completedCount}/{assignedCount} Done</span>
+                          <span className="text-emerald-700">{pct}%</span>
+                        </div>
+                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-emerald-600 rounded-full transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    </td>
+
                     <td className="py-3.5 px-4 text-center">
                       <button
                         type="button"
@@ -713,26 +784,42 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
 
                     <td className="py-3.5 px-4 text-right">
                       <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditStaff(staff)}
-                          className="p-1.5 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-md transition cursor-pointer"
-                          title="Edit staff account & reset password"
-                        >
-                          <Edit size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteStaff(staff)}
-                          className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
-                          title="Delete staff account"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {isRestrictedTeamManager ? (
+                          !(staff.isHead || staff.id === crmUser?.id || staff.roleId === 'crm_role_marketing' || staff.roleId === 'crm_role_finance') && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditStaff(staff)}
+                              className="px-2.5 py-1 text-[11px] font-bold text-primary bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md transition cursor-pointer inline-flex items-center gap-1"
+                              title={`Change employee role within ${myDepartment}`}
+                            >
+                              <Edit size={12} /> Change Role
+                            </button>
+                          )
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditStaff(staff)}
+                              className="p-1.5 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-md transition cursor-pointer"
+                              title="Edit staff account & reset password"
+                            >
+                              <Edit size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStaff(staff)}
+                              className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
+                              title="Delete staff account"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
 
                 {filteredStaff.length === 0 && !loading && (
                   <tr>
@@ -835,7 +922,11 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
               <div className="flex items-center gap-2">
                 <UserPlus size={18} className="text-accent" />
                 <h3 className="font-serif text-lg font-bold">
-                  {editingStaffId ? 'Edit Employee Account' : `Add Employee (${myDepartment})`}
+                  {isRestrictedTeamManager
+                    ? `Change Employee Role (${myDepartment})`
+                    : editingStaffId
+                      ? 'Edit Employee Account'
+                      : `Add Employee (${myDepartment})`}
                 </h3>
               </div>
               <button
@@ -852,7 +943,9 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
               <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-2">
                 <Lock size={14} className="text-emerald-700 shrink-0" />
                 <span className="text-[11px] font-semibold">
-                  Employee account will be provisioned strictly within <strong>{myDepartment}</strong>.
+                  {isRestrictedTeamManager
+                    ? `Role changes are scoped strictly to subordinate roles in ${myDepartment}.`
+                    : <>Employee account will be provisioned strictly within <strong>{myDepartment}</strong>.</>}
                 </span>
               </div>
 
@@ -864,10 +957,11 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
                 <input
                   type="text"
                   required
+                  disabled={isRestrictedTeamManager}
                   value={staffName}
                   onChange={(e) => setStaffName(e.target.value)}
                   placeholder="e.g. Rahul Sharma"
-                  className="w-full px-3 py-2 border border-beige rounded-lg focus:outline-none focus:border-primary text-xs font-medium"
+                  className="w-full px-3 py-2 border border-beige rounded-lg focus:outline-none focus:border-primary text-xs font-medium disabled:bg-gray-50 disabled:text-gray-600"
                 />
               </div>
 
@@ -879,36 +973,39 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
                 <input
                   type="email"
                   required
+                  disabled={isRestrictedTeamManager}
                   value={staffEmail}
                   onChange={(e) => setStaffEmail(e.target.value.toLowerCase())}
                   placeholder="e.g. rahul.supp@joshpetshub.com"
-                  className="w-full px-3 py-2 border border-beige rounded-lg focus:outline-none focus:border-primary text-xs font-mono"
+                  className="w-full px-3 py-2 border border-beige rounded-lg focus:outline-none focus:border-primary text-xs font-mono disabled:bg-gray-50 disabled:text-gray-600"
                 />
               </div>
 
-              {/* Password */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  {editingStaffId ? 'Reset Password (Leave blank to keep existing)' : 'Login Password *'}
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required={!editingStaffId}
-                    value={staffPassword}
-                    onChange={(e) => setStaffPassword(e.target.value)}
-                    placeholder="Enter employee password"
-                    className="w-full pl-3 pr-10 py-2 border border-beige rounded-lg focus:outline-none focus:border-primary text-xs font-mono font-bold"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
+              {/* Password (hidden for Restricted Manager role-change only) */}
+              {!isRestrictedTeamManager && (
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                    {editingStaffId ? 'Reset Password (Leave blank to keep existing)' : 'Login Password *'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required={!editingStaffId}
+                      value={staffPassword}
+                      onChange={(e) => setStaffPassword(e.target.value)}
+                      placeholder="Enter employee password"
+                      className="w-full pl-3 pr-10 py-2 border border-beige rounded-lg focus:outline-none focus:border-primary text-xs font-mono font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Role Selection (Scoped to Department) */}
               <div>
@@ -929,19 +1026,21 @@ const CrmStaffManagerTab = ({ crmToken, crmUser }) => {
                 </select>
               </div>
 
-              {/* Phone */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="text"
-                  value={staffPhone}
-                  onChange={(e) => setStaffPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="w-full px-3 py-2 border border-beige rounded-lg focus:outline-none focus:border-primary text-xs font-mono"
-                />
-              </div>
+              {/* Phone (hidden for Restricted Manager role-change only) */}
+              {!isRestrictedTeamManager && (
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="text"
+                    value={staffPhone}
+                    onChange={(e) => setStaffPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3 py-2 border border-beige rounded-lg focus:outline-none focus:border-primary text-xs font-mono"
+                  />
+                </div>
+              )}
 
               <div className="flex justify-end gap-3 pt-4 border-t border-beige/40">
                 <button

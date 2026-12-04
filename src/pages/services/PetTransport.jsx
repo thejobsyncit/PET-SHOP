@@ -18,7 +18,7 @@ import {
   saveTransportBooking,
   saveTransportEnquiry
 } from '../../data/transportData.js';
-import { INDIAN_STATES_CITIES } from '../../data/adoptionPetsData.js';
+import { INDIAN_STATES_CITIES, getCitiesForState } from '../../data/adoptionPetsData.js';
 import ServiceAccessLock, { isServicePathLockedForUser } from '../../components/ui/ServiceAccessLock.jsx';
 
 import ScrollReveal from '../../components/ui/ScrollReveal.jsx';
@@ -230,11 +230,7 @@ const PetTransport = () => {
 
   // Update available cities when state changes
   const availableCities = useMemo(() => {
-    if (selectedState === 'All States' || !INDIAN_STATES_CITIES[selectedState]) {
-      return ['All Cities'];
-    }
-    const rawCities = INDIAN_STATES_CITIES[selectedState] || [];
-    return Array.from(new Set(['All Cities', ...rawCities]));
+    return getCitiesForState(selectedState);
   }, [selectedState]);
 
   const handleStateChange = (e) => {
@@ -910,7 +906,7 @@ const PetTransport = () => {
                 className="w-full bg-slate-50 border border-gray-200 text-xs font-semibold rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:border-[#1D3B2E]"
               >
                 <option value="All States">All States in India</option>
-                {Object.keys(INDIAN_STATES_CITIES).map((st) => (
+                {Object.keys(INDIAN_STATES_CITIES).filter((st) => st !== 'All States').map((st) => (
                   <option key={st} value={st}>{st}</option>
                 ))}
               </select>

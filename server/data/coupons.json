@@ -9,7 +9,7 @@
     "minOrderValue": 0,
     "maxDiscount": 2000,
     "expiresAt": "2027-12-31T23:59:59.999Z",
-    "isActive": true,
+    "isActive": false,
     "usageCount": 2,
     "createdAt": "2026-01-01T00:00:00.000Z"
   },

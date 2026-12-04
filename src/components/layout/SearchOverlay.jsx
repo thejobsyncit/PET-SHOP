@@ -76,8 +76,16 @@ const SearchOverlay = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
+  const dismissKeyboard = () => {
+    inputRef.current?.blur();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  };
+
   const handleSearchSubmit = (e) => {
     if (e) e.preventDefault();
+    dismissKeyboard();
     if (query.trim()) {
       onClose();
       navigate(`/shop?search=${encodeURIComponent(query.trim())}`);
@@ -85,12 +93,14 @@ const SearchOverlay = ({ isOpen, onClose }) => {
   };
 
   const handleSuggestionClick = (keyword) => {
+    dismissKeyboard();
     setQuery(keyword);
     onClose();
     navigate(`/shop?search=${encodeURIComponent(keyword)}`);
   };
 
   const handleProductClick = (slug) => {
+    dismissKeyboard();
     onClose();
     navigate(`/product/${slug}`);
   };
@@ -177,7 +187,7 @@ const SearchOverlay = ({ isOpen, onClose }) => {
       </div>
 
       {/* Main Search Content Area */}
-      <div className="relative z-10 max-w-4xl mx-auto w-full px-6 flex-grow flex flex-col justify-start pt-16 md:pt-20 pb-16">
+      <div className="relative z-10 max-w-4xl mx-auto w-full px-4 sm:px-6 flex-grow flex flex-col justify-start pt-16 md:pt-20 pb-16 overflow-x-hidden">
         
         {/* =========================================================================
             SEARCH BAR AREA WITH ANIMATED COMPANION ON TOP GOLDEN LINE
@@ -198,6 +208,7 @@ const SearchOverlay = ({ isOpen, onClose }) => {
             <input
               ref={inputRef}
               type="text"
+              enterKeyHint="search"
               placeholder="Search premium pet food, treats, breeds, toys, vet care..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -238,15 +249,21 @@ const SearchOverlay = ({ isOpen, onClose }) => {
             DYNAMIC SEARCH RESULTS / EMPTY STATE / SUGGESTIONS
            ========================================================================= */}
         {query.trim() ? (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            <div className="flex justify-between items-center border-b border-amber-200/80 pb-3">
-              <h3 className="font-serif text-base md:text-lg text-[#996515] tracking-wider uppercase flex items-center gap-2">
-                <Search size={18} className="text-[#C59B27]" />
-                Search Results for <span className="text-stone-900 font-sans font-bold">"{query}"</span>
+          <div className="space-y-6 animate-in fade-in duration-200 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 border-b border-amber-200/80 pb-3.5">
+              <h3 className="font-serif text-sm sm:text-base text-[#996515] tracking-wide flex items-center gap-2 min-w-0 flex-1">
+                <Search size={18} className="text-[#C59B27] shrink-0" />
+                <span className="uppercase font-semibold shrink-0">Search Results for</span>
+                <span
+                  className="text-stone-900 font-sans font-bold normal-case tracking-normal truncate min-w-0"
+                  title={query.trim()}
+                >
+                  "{query.trim()}"
+                </span>
               </h3>
               {results.length > 0 && (
-                <span className="text-xs text-stone-500 font-medium">
-                  Showing {results.length} top matches
+                <span className="self-start sm:self-auto inline-flex items-center px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-xs text-stone-600 font-semibold shrink-0 whitespace-nowrap">
+                  Showing {results.length} {results.length === 1 ? 'match' : 'top matches'}
                 </span>
               )}
             </div>
@@ -260,15 +277,15 @@ const SearchOverlay = ({ isOpen, onClose }) => {
                 <span className="text-sm font-medium text-stone-600">Fetching verified pet products...</span>
               </div>
             ) : results.length > 0 ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-3 w-full min-w-0">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
                   {results.map((product) => (
                     <div
                       key={product._id || product.id}
                       onClick={() => handleProductClick(product.slug)}
-                      className="group flex items-center gap-4 p-3.5 bg-white hover:bg-gradient-to-r hover:from-white hover:to-amber-50/50 border border-amber-200/80 hover:border-[#D4AF37] rounded-2xl transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5"
+                      className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-3.5 w-full min-w-0 overflow-hidden bg-white hover:bg-gradient-to-r hover:from-white hover:to-amber-50/50 border border-amber-200/80 hover:border-[#D4AF37] rounded-2xl transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5"
                     >
-                      <div className="w-18 h-18 rounded-xl overflow-hidden bg-amber-50/60 border border-amber-200/60 shrink-0 flex items-center justify-center">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-amber-50/60 border border-amber-200/60 shrink-0 flex items-center justify-center">
                         <img
                           src={product.images?.[0] || '/placeholder-pet.jpg'}
                           alt={product.name}
@@ -276,8 +293,8 @@ const SearchOverlay = ({ isOpen, onClose }) => {
                         />
                       </div>
 
-                      <div className="flex-grow min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span className="text-[10px] uppercase font-bold tracking-widest text-[#996515] bg-amber-50 px-2 py-0.5 rounded border border-amber-200/80 truncate max-w-[120px]">
                             {product.brand || 'PET HUB'}
                           </span>
@@ -290,12 +307,12 @@ const SearchOverlay = ({ isOpen, onClose }) => {
                           {product.name}
                         </h4>
 
-                        <div className="flex items-baseline gap-2 mt-1">
-                          <span className="text-sm font-bold text-[#B8860B]">
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                          <span className="text-sm font-bold text-[#B8860B] lining-nums tabular-nums">
                             ₹{product.discountPrice || product.price}
                           </span>
                           {product.discountPrice && (
-                            <span className="text-xs text-stone-400 line-through">
+                            <span className="text-xs text-stone-400 line-through lining-nums tabular-nums">
                               ₹{product.price}
                             </span>
                           )}
@@ -307,7 +324,7 @@ const SearchOverlay = ({ isOpen, onClose }) => {
                         </div>
                       </div>
 
-                      <div className="text-stone-400 group-hover:text-[#B8860B] group-hover:translate-x-1 transition-all">
+                      <div className="text-stone-400 group-hover:text-[#B8860B] group-hover:translate-x-1 transition-all shrink-0">
                         <ArrowRight size={18} />
                       </div>
                     </div>

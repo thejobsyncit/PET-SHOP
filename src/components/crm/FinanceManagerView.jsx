@@ -7,11 +7,17 @@ import {
 import toast from 'react-hot-toast';
 import { apiRequest } from '../../services/api.js';
 
-const FinanceManagerView = ({ crmToken }) => {
+const FinanceManagerView = ({ crmToken, refundsOnly = false }) => {
   const [financeData, setFinanceData] = useState(null);
   const [payouts, setPayouts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeFinanceTab, setActiveFinanceTab] = useState('payouts'); // 'payouts' | 'refunds'
+  const [activeFinanceTab, setActiveFinanceTab] = useState(refundsOnly ? 'refunds' : 'payouts'); // 'payouts' | 'refunds'
+
+  useEffect(() => {
+    if (refundsOnly) {
+      setActiveFinanceTab('refunds');
+    }
+  }, [refundsOnly]);
 
   // Refund state
   const [selectedRefund, setSelectedRefund] = useState(null);
@@ -29,7 +35,7 @@ const FinanceManagerView = ({ crmToken }) => {
     try {
       const [finRes, payRes] = await Promise.all([
         apiRequest('/crm/finance', getHeaders()),
-        apiRequest('/crm/finance/payouts', getHeaders())
+        refundsOnly ? Promise.resolve(null) : apiRequest('/crm/finance/payouts', getHeaders())
       ]);
 
       if (finRes?.success) setFinanceData(finRes.finance);
@@ -147,18 +153,20 @@ const FinanceManagerView = ({ crmToken }) => {
       {/* Navigation Switch & Quick Actions Bar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-lg">
-          <button
-            type="button"
-            onClick={() => setActiveFinanceTab('payouts')}
-            className={`px-4 py-2 rounded-md text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-              activeFinanceTab === 'payouts'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <IndianRupee size={14} className="text-emerald-600" />
-            <span>Service Provider Payouts ({payouts.length})</span>
-          </button>
+          {!refundsOnly && (
+            <button
+              type="button"
+              onClick={() => setActiveFinanceTab('payouts')}
+              className={`px-4 py-2 rounded-md text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                activeFinanceTab === 'payouts'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <IndianRupee size={14} className="text-emerald-600" />
+              <span>Service Provider Payouts ({payouts.length})</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveFinanceTab('refunds')}
@@ -183,19 +191,21 @@ const FinanceManagerView = ({ crmToken }) => {
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
-          <button
-            type="button"
-            onClick={handleDownloadPayoutReport}
-            className="px-3.5 py-2 bg-[#0F2E23] hover:bg-[#1a4a39] text-[#D4AF37] border border-[#D4AF37]/40 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition"
-          >
-            <Download size={14} />
-            <span>EXPORT PAYOUT REPORT (CSV)</span>
-          </button>
+          {!refundsOnly && (
+            <button
+              type="button"
+              onClick={handleDownloadPayoutReport}
+              className="px-3.5 py-2 bg-[#0F2E23] hover:bg-[#1a4a39] text-[#D4AF37] border border-[#D4AF37]/40 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition"
+            >
+              <Download size={14} />
+              <span>EXPORT PAYOUT REPORT (CSV)</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* SECTION 1: SERVICE PROVIDER PAYOUT REQUESTS */}
-      {activeFinanceTab === 'payouts' && (
+      {!refundsOnly && activeFinanceTab === 'payouts' && (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>

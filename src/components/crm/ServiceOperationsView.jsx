@@ -424,6 +424,12 @@ Provider Status: ${b.status || 'Confirmed'}`;
                     {selectedBooking.providerName || 'Service Provider'}
                   </h4>
                   <p className="text-xs text-slate-500 mt-0.5">
+                    Phone: {selectedBooking.providerPhone || selectedBooking.provider?.phone || '+91 98765 43210'}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Email: {selectedBooking.providerEmail || selectedBooking.provider?.email || 'provider@joshpetshub.com'}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Category: {selectedBooking.serviceType}
                   </p>
                   <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
@@ -441,13 +447,19 @@ Provider Status: ${b.status || 'Confirmed'}`;
 
                 {/* Direct Contact Links */}
                 <div className="pt-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toast.success(`Contact details copied for ${selectedBooking.providerName}`)}
-                    className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded flex items-center gap-1 transition cursor-pointer"
+                  <a
+                    href={`tel:${selectedBooking.providerPhone || selectedBooking.provider?.phone || '+919876543210'}`}
+                    onClick={() => toast.success(`Calling ${selectedBooking.providerName}`)}
+                    className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded flex items-center gap-1 transition"
                   >
-                    <Phone size={11} className="text-emerald-600" /> Contact Provider
-                  </button>
+                    <Phone size={11} className="text-emerald-600" /> Call Provider
+                  </a>
+                  <a
+                    href={`mailto:${selectedBooking.providerEmail || selectedBooking.provider?.email || 'provider@joshpetshub.com'}`}
+                    className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded flex items-center gap-1 transition"
+                  >
+                    <Mail size={11} className="text-blue-600" /> Email Provider
+                  </a>
                 </div>
               </div>
             </div>

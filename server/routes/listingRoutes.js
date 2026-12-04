@@ -40,7 +40,8 @@ const normalizeListing = (l) => {
       user = JSON.parse(user);
     } catch (_) {}
   }
-  return { ...l, user };
+  const resolvedId = l._id || l.id;
+  return { ...l, _id: resolvedId, id: l.id || resolvedId, user };
 };
 
 // GET /api/listings - All classified listings (Super Admin / Public)
@@ -86,6 +87,39 @@ router.get('/my', async (req, res) => {
   } catch (err) {
     console.error('Error in /listings/my:', err);
     return res.json({ success: true, listings: loadDiskListings(), data: loadDiskListings() });
+  }
+});
+
+// GET /api/listings/:id - Single classified listing by id
+router.get('/:id', async (req, res) => {
+  try {
+    const targetId = String(req.params.id || '').trim().toLowerCase();
+    const diskListings = loadDiskListings().map(normalizeListing);
+    let found = diskListings.find(
+      (l) => String(l.id || '').toLowerCase() === targetId || String(l._id || '').toLowerCase() === targetId
+    );
+
+    if (!found && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('listings')
+          .select('*')
+          .eq('id', req.params.id)
+          .maybeSingle();
+        if (!error && data) {
+          found = normalizeListing(data);
+        }
+      } catch (sbErr) {
+        console.warn('[Listings] Supabase GET /:id fallback:', sbErr?.message);
+      }
+    }
+
+    if (found) {
+      return res.json({ success: true, listing: found, data: found });
+    }
+    return res.status(404).json({ success: false, message: 'Listing not found' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 

@@ -53,7 +53,7 @@ import {
   saveInsuranceApplication,
   saveInsuranceEnquiry
 } from '../../data/insuranceData.js';
-import { INDIAN_STATES_CITIES } from '../../data/adoptionPetsData.js';
+import { INDIAN_STATES_CITIES, getCitiesForState } from '../../data/adoptionPetsData.js';
 import PetBreedDropdown from '../../components/ui/PetBreedDropdown.jsx';
 import { handleServiceAction } from '../../components/widgets/ServicePackageAccessModal.jsx';
 
@@ -203,7 +203,7 @@ const PetInsurance = () => {
   const [priceFilter, setPriceFilter] = useState('all'); // 'all' | 'under-3k' | '3k-6k' | '6k-plus'
   const [selectedState, setSelectedState] = useState('All States');
   const [selectedCity, setSelectedCity] = useState('All Cities');
-  const [availableCities, setAvailableCities] = useState(['All Cities']);
+  const [availableCities, setAvailableCities] = useState(() => getCitiesForState('All States'));
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState('recommended'); // 'recommended' | 'rating' | 'price-asc' | 'sum-desc' | 'claim-speed'
 
@@ -270,13 +270,8 @@ const PetInsurance = () => {
   const handleStateChange = (e) => {
     const newState = e.target.value;
     setSelectedState(newState);
-    if (newState === 'All States' || !INDIAN_STATES_CITIES[newState]) {
-      setAvailableCities(['All Cities']);
-      setSelectedCity('All Cities');
-    } else {
-      setAvailableCities(['All Cities', ...INDIAN_STATES_CITIES[newState]]);
-      setSelectedCity('All Cities');
-    }
+    setAvailableCities(getCitiesForState(newState));
+    setSelectedCity('All Cities');
   };
 
   // Toggle Feature Filter Checklist
@@ -298,7 +293,7 @@ const PetInsurance = () => {
     setPriceFilter('all');
     setSelectedState('All States');
     setSelectedCity('All Cities');
-    setAvailableCities(['All Cities']);
+    setAvailableCities(getCitiesForState('All States'));
     setVerifiedOnly(false);
     setSortBy('recommended');
   };

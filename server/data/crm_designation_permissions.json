@@ -264,46 +264,6 @@
     "createdAt": "2026-11-17T06:00:00.000Z"
   },
   {
-    "id": "dp_desig_cust_support_exec_0",
-    "designationId": "desig_cust_support_exec",
-    "permissionId": "perm_custom_0",
-    "permissionKey": "ticket.view_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_cust_support_exec_1",
-    "designationId": "desig_cust_support_exec",
-    "permissionId": "perm_custom_1",
-    "permissionKey": "ticket.reply",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_cust_support_exec_2",
-    "designationId": "desig_cust_support_exec",
-    "permissionId": "perm_custom_2",
-    "permissionKey": "ticket.update_status",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_cust_support_exec_3",
-    "designationId": "desig_cust_support_exec",
-    "permissionId": "perm_custom_3",
-    "permissionKey": "task.view_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_cust_support_exec_4",
-    "designationId": "desig_cust_support_exec",
-    "permissionId": "perm_task_update_assigned",
-    "permissionKey": "task.update_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
     "id": "dp_desig_booking_support_exec_0",
     "designationId": "desig_booking_support_exec",
     "permissionId": "perm_custom_0",
@@ -536,38 +496,6 @@
     "createdAt": "2026-11-17T06:00:00.000Z"
   },
   {
-    "id": "dp_desig_srv_ops_exec_0",
-    "designationId": "desig_srv_ops_exec",
-    "permissionId": "perm_custom_0",
-    "permissionKey": "booking.view_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_srv_ops_exec_1",
-    "designationId": "desig_srv_ops_exec",
-    "permissionId": "perm_booking_update",
-    "permissionKey": "booking.update_status",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_srv_ops_exec_2",
-    "designationId": "desig_srv_ops_exec",
-    "permissionId": "perm_custom_2",
-    "permissionKey": "task.view_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_srv_ops_exec_3",
-    "designationId": "desig_srv_ops_exec",
-    "permissionId": "perm_task_update_assigned",
-    "permissionKey": "task.update_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
     "id": "dp_desig_srv_dispatch_exec_0",
     "designationId": "desig_srv_dispatch_exec",
     "permissionId": "perm_custom_0",
@@ -669,46 +597,6 @@
     "permissionId": "perm_report_view_dept",
     "permissionKey": "report.view_department",
     "scope": "Department",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_accountant_0",
-    "designationId": "desig_accountant",
-    "permissionId": "perm_custom_0",
-    "permissionKey": "finance.view_ledger",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_accountant_1",
-    "designationId": "desig_accountant",
-    "permissionId": "perm_custom_1",
-    "permissionKey": "finance.reconcile",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_accountant_2",
-    "designationId": "desig_accountant",
-    "permissionId": "perm_custom_2",
-    "permissionKey": "finance.view_statements",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_accountant_3",
-    "designationId": "desig_accountant",
-    "permissionId": "perm_custom_3",
-    "permissionKey": "task.view_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_accountant_4",
-    "designationId": "desig_accountant",
-    "permissionId": "perm_task_update_assigned",
-    "permissionKey": "task.update_assigned",
-    "scope": "Assigned records",
     "createdAt": "2026-11-17T06:00:00.000Z"
   },
   {
@@ -1312,70 +1200,6 @@
     "createdAt": "2026-11-17T06:00:00.000Z"
   },
   {
-    "id": "dp_desig_qa_exec_0",
-    "designationId": "desig_qa_exec",
-    "permissionId": "perm_quality_inspect",
-    "permissionKey": "quality.inspect",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_qa_exec_1",
-    "designationId": "desig_qa_exec",
-    "permissionId": "perm_custom_1",
-    "permissionKey": "quality.submit findings",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_qa_exec_2",
-    "designationId": "desig_qa_exec",
-    "permissionId": "perm_custom_2",
-    "permissionKey": "task.view_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_qa_exec_3",
-    "designationId": "desig_qa_exec",
-    "permissionId": "perm_task_update_assigned",
-    "permissionKey": "task.update_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_srv_audit_exec_0",
-    "designationId": "desig_srv_audit_exec",
-    "permissionId": "perm_custom_0",
-    "permissionKey": "audit.view_authorized",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_srv_audit_exec_1",
-    "designationId": "desig_srv_audit_exec",
-    "permissionId": "perm_audit_submit",
-    "permissionKey": "audit.submit_findings",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_srv_audit_exec_2",
-    "designationId": "desig_srv_audit_exec",
-    "permissionId": "perm_custom_2",
-    "permissionKey": "task.view_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_srv_audit_exec_3",
-    "designationId": "desig_srv_audit_exec",
-    "permissionId": "perm_task_update_assigned",
-    "permissionKey": "task.update_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
     "id": "dp_desig_doc_verify_exec_0",
     "designationId": "desig_doc_verify_exec",
     "permissionId": "perm_custom_0",
@@ -1402,38 +1226,6 @@
   {
     "id": "dp_desig_doc_verify_exec_3",
     "designationId": "desig_doc_verify_exec",
-    "permissionId": "perm_task_update_assigned",
-    "permissionKey": "task.update_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_policy_exec_0",
-    "designationId": "desig_policy_exec",
-    "permissionId": "perm_policy_draft",
-    "permissionKey": "policy.draft",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_policy_exec_1",
-    "designationId": "desig_policy_exec",
-    "permissionId": "perm_custom_1",
-    "permissionKey": "policy.submit_approval",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_policy_exec_2",
-    "designationId": "desig_policy_exec",
-    "permissionId": "perm_custom_2",
-    "permissionKey": "task.view_assigned",
-    "scope": "Assigned records",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "dp_desig_policy_exec_3",
-    "designationId": "desig_policy_exec",
     "permissionId": "perm_task_update_assigned",
     "permissionKey": "task.update_assigned",
     "scope": "Assigned records",

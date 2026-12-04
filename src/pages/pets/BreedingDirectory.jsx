@@ -38,7 +38,7 @@ import {
   saveMatingPet,
   saveMatingEnquiry
 } from '../../data/breedingData.js';
-import { INDIAN_STATES_CITIES } from '../../data/adoptionPetsData.js';
+import { INDIAN_STATES_CITIES, getCitiesForState } from '../../data/adoptionPetsData.js';
 import ServiceAccessLock, { isServicePathLockedForUser } from '../../components/ui/ServiceAccessLock.jsx';
 import PetBreedDropdown from '../../components/ui/PetBreedDropdown.jsx';
 
@@ -65,7 +65,7 @@ const BreedingDirectory = () => {
   const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'price-low' | 'price-high' | 'age-low' | 'age-high'
   const [selectedState, setSelectedState] = useState('All States');
   const [selectedCity, setSelectedCity] = useState('All Cities');
-  const [availableCities, setAvailableCities] = useState(['All Cities']);
+  const [availableCities, setAvailableCities] = useState(() => getCitiesForState('All States'));
   
   // Health & Verification Checklist Filters
   const [vaccinatedOnly, setVaccinatedOnly] = useState(false);
@@ -76,7 +76,7 @@ const BreedingDirectory = () => {
   const [heroBreed, setHeroBreed] = useState('All Breeds');
   const [heroState, setHeroState] = useState('All States');
   const [heroCity, setHeroCity] = useState('All Cities');
-  const [heroAvailableCities, setHeroAvailableCities] = useState(['All Cities']);
+  const [heroAvailableCities, setHeroAvailableCities] = useState(() => getCitiesForState('All States'));
 
   // URL Search Params (for deep linking & navigation)
   const [searchParams, setSearchParams] = useSearchParams();
@@ -119,16 +119,32 @@ const BreedingDirectory = () => {
   const [newDescription, setNewDescription] = useState('');
   const [newImageUrl, setNewImageUrl] = useState('');
 
-  // Load Mating Pets
+  // Load Mating Pets (syncing local + backend studs)
   useEffect(() => {
     window.scrollTo(0, 0);
-    setPets(getStoredMatingPets());
-
-    const handlePetsUpdated = () => {
-      setPets(getStoredMatingPets());
+    const loadPets = async () => {
+      const localPets = getStoredMatingPets() || [];
+      let serverPets = [];
+      try {
+        const res = await apiRequest('/breeding');
+        if (res?.success && Array.isArray(res.studs)) {
+          serverPets = res.studs;
+        }
+      } catch (_) {}
+      const mergedMap = new Map();
+      [...serverPets, ...localPets].forEach((p) => {
+        if (!p || p.status === 'Paused') return;
+        const pid = String(p.id || p._id || '');
+        if (pid && !mergedMap.has(pid)) {
+          mergedMap.set(pid, { ...p, id: p.id || pid });
+        }
+      });
+      setPets(Array.from(mergedMap.values()));
     };
-    window.addEventListener('mating-pets-updated', handlePetsUpdated);
-    return () => window.removeEventListener('mating-pets-updated', handlePetsUpdated);
+    loadPets();
+
+    window.addEventListener('mating-pets-updated', loadPets);
+    return () => window.removeEventListener('mating-pets-updated', loadPets);
   }, []);
 
   // Sync user info on auth changes
@@ -152,26 +168,16 @@ const BreedingDirectory = () => {
   const handleStateChange = (e) => {
     const st = e.target.value;
     setSelectedState(st);
-    if (st === 'All States' || !INDIAN_STATES_CITIES[st]) {
-      setAvailableCities(['All Cities']);
-      setSelectedCity('All Cities');
-    } else {
-      setAvailableCities(['All Cities', ...INDIAN_STATES_CITIES[st]]);
-      setSelectedCity('All Cities');
-    }
+    setAvailableCities(getCitiesForState(st));
+    setSelectedCity('All Cities');
   };
 
   // Handle Hero State Change
   const handleHeroStateChange = (e) => {
     const st = e.target.value;
     setHeroState(st);
-    if (st === 'All States' || !INDIAN_STATES_CITIES[st]) {
-      setHeroAvailableCities(['All Cities']);
-      setHeroCity('All Cities');
-    } else {
-      setHeroAvailableCities(['All Cities', ...INDIAN_STATES_CITIES[st]]);
-      setHeroCity('All Cities');
-    }
+    setHeroAvailableCities(getCitiesForState(st));
+    setHeroCity('All Cities');
   };
 
   // Hero Quick Search Form Submit
@@ -182,7 +188,7 @@ const BreedingDirectory = () => {
     }
     if (heroState !== 'All States') {
       setSelectedState(heroState);
-      setAvailableCities(['All Cities', ...(INDIAN_STATES_CITIES[heroState] || [])]);
+      setAvailableCities(getCitiesForState(heroState));
       setSelectedCity(heroCity);
     }
     toast.success('Applied search criteria to mating directory!');
@@ -547,7 +553,8 @@ const BreedingDirectory = () => {
     };
 
     const updated = saveMatingPet(newPetObj);
-    setPets(updated);
+    apiRequest('/breeding', { method: 'POST', body: JSON.stringify(newPetObj) }).catch(() => {});
+    setPets(updated.filter(p => p && p.status !== 'Paused'));
     toast.success(`🎉 ${newPetName} has been successfully registered for mating!`);
     setShowAddForm(false);
 
@@ -780,7 +787,7 @@ const BreedingDirectory = () => {
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 rounded-xl focus:outline-none focus:border-[#1D3B2E] cursor-pointer appearance-none"
                 >
                   <option value="All States">All States</option>
-                  {Object.keys(INDIAN_STATES_CITIES).map((st) => (
+                  {Object.keys(INDIAN_STATES_CITIES).filter((st) => st !== 'All States').map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
@@ -1059,7 +1066,7 @@ const BreedingDirectory = () => {
                         className="w-full bg-stone-50 border border-stone-200 text-xs rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-[#1D3B2E] cursor-pointer appearance-none pr-8 font-semibold"
                       >
                         <option value="All States">All States</option>
-                        {Object.keys(INDIAN_STATES_CITIES).map((st) => (
+                        {Object.keys(INDIAN_STATES_CITIES).filter((st) => st !== 'All States').map((st) => (
                           <option key={st} value={st}>
                             {st}
                           </option>

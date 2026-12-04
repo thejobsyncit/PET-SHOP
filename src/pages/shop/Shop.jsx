@@ -755,6 +755,11 @@ const Shop = () => {
             type="number"
             placeholder="Min ₹"
             value={filters.minPrice}
+            onMouseDown={(e) => {
+              if (document.activeElement !== e.currentTarget) {
+                e.currentTarget.focus({ preventScroll: true });
+              }
+            }}
             onChange={(e) => handleFilterChange({ minPrice: e.target.value })}
             className="px-2.5 py-1.5 border border-beige text-xs focus:outline-none focus:border-primary rounded"
           />
@@ -762,6 +767,11 @@ const Shop = () => {
             type="number"
             placeholder="Max ₹"
             value={filters.maxPrice}
+            onMouseDown={(e) => {
+              if (document.activeElement !== e.currentTarget) {
+                e.currentTarget.focus({ preventScroll: true });
+              }
+            }}
             onChange={(e) => handleFilterChange({ maxPrice: e.target.value })}
             className="px-2.5 py-1.5 border border-beige text-xs focus:outline-none focus:border-primary rounded"
           />
@@ -804,7 +814,7 @@ const Shop = () => {
   );
 
   return (
-    <div className="space-y-12 pb-20 overflow-x-hidden w-full">
+    <div className="space-y-12 pb-20 overflow-x-clip w-full">
       
       {/* 1. CINEMATIC HERO BANNER */}
       <section className="relative h-[50vh] md:h-[55vh] flex items-center justify-center overflow-hidden w-full">
@@ -886,7 +896,7 @@ const Shop = () => {
           <div className="flex flex-col lg:flex-row gap-8 items-start w-full max-w-full">
             
             {/* LEFT FILTER PANEL (Desktop) */}
-            <aside className="hidden lg:block w-72 shrink-0 bg-white/60 backdrop-blur-3xl border border-beige/60 p-7 space-y-6 rounded-3xl shadow-glass sticky top-32 z-10">
+            <aside className="hidden lg:block w-72 shrink-0 bg-white/60 backdrop-blur-3xl border border-beige/60 p-7 space-y-6 rounded-3xl shadow-glass sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto custom-scrollbar z-10">
               {renderFilterSidebar()}
             </aside>
   

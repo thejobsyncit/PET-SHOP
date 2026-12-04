@@ -46,13 +46,5 @@
     "description": "Campaign creation, promotional coupons, lead management, and growth analytics.",
     "head_role_id": "crm_role_marketing",
     "status": "Active"
-  },
-  {
-    "id": "dept_quality",
-    "department_name": "Quality & Compliance",
-    "department_code": "QUAL_CMP",
-    "description": "Service audits, prescription approvals, vendor compliance, and safety standards.",
-    "head_role_id": "crm_role_quality_compliance",
-    "status": "Active"
   }
 ]

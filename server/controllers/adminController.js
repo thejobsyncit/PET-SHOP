@@ -278,11 +278,40 @@ export const getDashboardStats = async (req, res) => {
   }
 };
 
+const buildSubscriptionSummary = (u) => {
+  const sub = u?.subscription || u?.membership || null;
+  if (!sub || (!sub.planName && !sub.planId && !sub.status)) {
+    return { hasPlan: false, status: 'NONE', planName: 'No Plan', daysLeft: 0, expiryDate: null };
+  }
+  const expiryIso = sub.expiryDate || sub.endDate || sub.expiresAt || null;
+  let daysLeft = 0;
+  let isExpired = false;
+  if (expiryIso) {
+    const diffMs = new Date(expiryIso).getTime() - Date.now();
+    daysLeft = Math.max(0, Math.ceil(diffMs / 86400000));
+    isExpired = diffMs <= 0;
+  }
+  const status = isExpired ? 'EXPIRED' : String(sub.status || 'ACTIVE').toUpperCase();
+  return {
+    hasPlan: true,
+    status,
+    planName: sub.planName || sub.planId || 'Active Plan',
+    daysLeft,
+    expiryDate: expiryIso,
+    startDate: sub.startDate || sub.paidAt || null,
+    totalAmount: sub.totalAmount || sub.basePrice || null
+  };
+};
+
 // @desc    Get all registered users
 // @route   GET /api/admin/users
 // @access  Private/Admin
 export const getAllUsers = async (req, res) => {
   try {
+    const diskUsers = loadDiskUsers();
+    const diskProviders = loadDiskServiceProviders();
+
+    let supabaseUsers = [];
     if (supabase) {
       try {
         const { data: users, error } = await supabase
@@ -291,29 +320,81 @@ export const getAllUsers = async (req, res) => {
           .order('created_at', { ascending: false });
 
         if (!error && Array.isArray(users) && users.length > 0) {
-          return res.json({ success: true, users });
+          supabaseUsers = users;
         }
       } catch (_) {}
     }
 
-    const diskUsers = loadDiskUsers();
-    const diskProviders = loadDiskServiceProviders();
-    const safeUsers = diskUsers.map(({ password, password_plain, ...rest }) => ({
-      ...rest,
-      id: rest.id || rest._id,
-      _id: rest._id || rest.id
-    }));
+    const diskUserByEmail = new Map(
+      diskUsers.filter(u => u.email).map(u => [u.email.toLowerCase(), u])
+    );
 
-    const safeProviders = diskProviders.map(({ password, password_plain, ...rest }) => ({
-      ...rest,
-      id: rest.id || rest._id,
-      _id: rest._id || rest.id,
-      businessName: rest.businessName || rest.business_name || rest.name,
-      serviceCategory: rest.serviceCategory || rest.service_category || '',
-      verificationStatus: rest.verificationStatus || rest.verification_status || (rest.isVerified ? 'Verified' : 'Pending'),
-      verification_status: rest.verificationStatus || rest.verification_status || (rest.isVerified ? 'Verified' : 'Pending'),
-      isVerified: (rest.verificationStatus || rest.verification_status) === 'Verified' || rest.isVerified === true
-    }));
+    const normalizeUser = (raw) => {
+      const { password, password_plain, ...rest } = raw;
+      const diskMatch = rest.email ? diskUserByEmail.get(rest.email.toLowerCase()) : null;
+      const merged = diskMatch ? { ...rest, ...diskMatch, created_at: rest.created_at || diskMatch.created_at || diskMatch.createdAt } : rest;
+      const subscriptionInfo = buildSubscriptionSummary(merged);
+      return {
+        ...merged,
+        id: merged.id || merged._id,
+        _id: merged._id || merged.id,
+        purpose: merged.purpose || merged.interest || merged.hereFor || null,
+        serviceCategory: merged.serviceCategory || merged.service_category || null,
+        registeredOn: merged.createdAt || merged.created_at || merged.subscription?.startDate || null,
+        subscriptionInfo
+      };
+    };
+
+    const mergedUsersMap = new Map();
+    diskUsers.forEach(u => {
+      const norm = normalizeUser(u);
+      mergedUsersMap.set((norm.email || norm.id || '').toLowerCase(), norm);
+    });
+    supabaseUsers.forEach(u => {
+      const key = (u.email || u.id || '').toLowerCase();
+      if (!mergedUsersMap.has(key)) {
+        mergedUsersMap.set(key, normalizeUser(u));
+      } else {
+        const existing = mergedUsersMap.get(key);
+        mergedUsersMap.set(key, {
+          ...existing,
+          created_at: existing.created_at || u.created_at,
+          registeredOn: existing.registeredOn || u.created_at
+        });
+      }
+    });
+
+    const hasPaidProviderSubscription = (u) => {
+      if ((u.role || '').toUpperCase() !== 'SERVICE_PROVIDER') return true;
+      const sub = u.subscription || null;
+      const hist = u.subscriptionHistory || [];
+      const st = String(sub?.status || '').toUpperCase();
+      return Boolean(
+        ((st === 'ACTIVE' || st === 'EXPIRED') && (sub?.planId || sub?.planName || sub?.paymentId)) ||
+        (Array.isArray(hist) && hist.some(h => h && (h.paymentId || Number(h.totalAmount) > 0 || h.status === 'ACTIVE')))
+      );
+    };
+
+    const safeUsers = Array.from(mergedUsersMap.values()).filter(hasPaidProviderSubscription);
+
+    const safeProviders = diskProviders
+      .filter((raw) => hasPaidProviderSubscription({ ...raw, role: 'SERVICE_PROVIDER' }))
+      .map((raw) => {
+        const { password, password_plain, ...rest } = raw;
+        const subscriptionInfo = buildSubscriptionSummary(rest);
+        return {
+          ...rest,
+          id: rest.id || rest._id,
+          _id: rest._id || rest.id,
+          businessName: rest.businessName || rest.business_name || rest.name,
+          serviceCategory: rest.serviceCategory || rest.service_category || '',
+          verificationStatus: rest.verificationStatus || rest.verification_status || (rest.isVerified ? 'Verified' : 'Pending'),
+          verification_status: rest.verificationStatus || rest.verification_status || (rest.isVerified ? 'Verified' : 'Pending'),
+          isVerified: (rest.verificationStatus || rest.verification_status) === 'Verified' || rest.isVerified === true,
+          registeredOn: rest.createdAt || rest.created_at || rest.completedAt || rest.profileCompletedAt || rest.subscription?.startDate || null,
+          subscriptionInfo
+        };
+      });
 
     return res.json({ success: true, users: safeUsers, serviceProviders: safeProviders });
   } catch (error) {
@@ -420,21 +501,49 @@ export const getAllServiceProviders = async (req, res) => {
     diskProviders.forEach(addRecord);
     providerUsers.forEach(addRecord);
 
-    const safeProviders = combined.map(({ password, password_plain, ...rest }) => {
-      const diskMatch = diskProviders.find(d => (d.id && d.id === rest.id) || (d._id && d._id === rest._id) || (d.email && rest.email && d.email.toLowerCase() === rest.email.toLowerCase()));
-      const resolvedStatus = (diskMatch?.verificationStatus || rest.verificationStatus || rest.verification_status || (rest.isVerified ? 'Verified' : 'Pending'));
-      return {
-        ...rest,
-        id: rest.id || rest._id,
-        _id: rest._id || rest.id,
-        businessName: rest.businessName || rest.business_name || rest.name,
-        serviceCategory: rest.serviceCategory || rest.service_category || '',
-        verificationStatus: resolvedStatus,
-        verification_status: resolvedStatus,
-        isVerified: resolvedStatus === 'Verified',
-        subscription: diskMatch?.subscription || rest.subscription || null
-      };
-    });
+    const isRealDoc = (v) => Boolean(v && typeof v === 'string' && v !== 'uploaded_doc_ref');
+    const hasCompletedSubscription = (rec, diskMatch) => {
+      const sub = diskMatch?.subscription || rec?.subscription;
+      const hist = diskMatch?.subscriptionHistory || rec?.subscriptionHistory || [];
+      const subStatus = String(sub?.status || '').toUpperCase();
+      const hasSubPlan = Boolean(
+        (subStatus === 'ACTIVE' || subStatus === 'EXPIRED') &&
+        (sub?.planId || sub?.planName || sub?.paymentId)
+      );
+      const hasPaidHist = Array.isArray(hist) && hist.some(h => h && (h.paymentId || Number(h.totalAmount) > 0 || h.status === 'ACTIVE'));
+      return hasSubPlan || hasPaidHist;
+    };
+
+    const safeProviders = combined
+      .filter((raw) => {
+        const diskMatch = diskProviders.find(d => (d.id && d.id === raw.id) || (d._id && d._id === raw._id) || (d.email && raw.email && d.email.toLowerCase() === raw.email.toLowerCase()));
+        return hasCompletedSubscription(raw, diskMatch);
+      })
+      .map(({ password, password_plain, ...rest }) => {
+        const diskMatch = diskProviders.find(d => (d.id && d.id === rest.id) || (d._id && d._id === rest._id) || (d.email && rest.email && d.email.toLowerCase() === rest.email.toLowerCase()));
+        const resolvedStatus = (diskMatch?.verificationStatus || rest.verificationStatus || rest.verification_status || (rest.isVerified ? 'Verified' : 'Pending'));
+        const resolvedDoc = [
+          diskMatch?.govtProofDoc,
+          diskMatch?.govt_proof_doc,
+          rest.govtProofDoc,
+          rest.govt_proof_doc
+        ].find(isRealDoc) || null;
+        return {
+          ...rest,
+          id: rest.id || rest._id,
+          _id: rest._id || rest.id,
+          businessName: rest.businessName || rest.business_name || rest.name,
+          serviceCategory: rest.serviceCategory || rest.service_category || '',
+          govtProofType: diskMatch?.govtProofType || rest.govtProofType || rest.govt_proof_type || 'AWBI / Trade License',
+          govtProofNumber: diskMatch?.govtProofNumber || rest.govtProofNumber || rest.govt_proof_number || 'Pending Doc',
+          govtProofDoc: resolvedDoc,
+          govt_proof_doc: resolvedDoc,
+          verificationStatus: resolvedStatus,
+          verification_status: resolvedStatus,
+          isVerified: resolvedStatus === 'Verified',
+          subscription: diskMatch?.subscription || rest.subscription || null
+        };
+      });
     return res.json({ success: true, serviceProviders: safeProviders });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -463,14 +572,16 @@ export const updateServiceProvider = async (req, res) => {
       try {
         const sbUpdates = {};
         if (updates.verificationStatus || updates.verification_status) {
-          sbUpdates.verification_status = updates.verificationStatus || updates.verification_status;
+          const nextVer = updates.verificationStatus || updates.verification_status;
+          sbUpdates.verification_status = nextVer;
+          sbUpdates.verificationStatus = nextVer;
         }
         if (updates.businessName) sbUpdates.business_name = updates.businessName;
         if (updates.serviceCategory) sbUpdates.service_category = updates.serviceCategory;
         if (updates.subscription) sbUpdates.subscription = updates.subscription;
 
         const { data, error } = await supabase.from('service_providers').update(sbUpdates).eq('id', providerId).select().single();
-        if (!error && data) updated = data;
+        if (!error && data) updated = { ...data, ...normalizedUpdates };
       } catch (_) {}
       try {
         if (updates.verificationStatus || updates.verification_status) {
@@ -486,7 +597,7 @@ export const updateServiceProvider = async (req, res) => {
     if (idx !== -1) {
       diskProviders[idx] = { ...diskProviders[idx], ...normalizedUpdates };
       saveDiskServiceProviders(diskProviders);
-      if (!updated) updated = diskProviders[idx];
+      updated = { ...(updated || {}), ...diskProviders[idx] };
     }
 
     // Also keep users.json strictly in sync

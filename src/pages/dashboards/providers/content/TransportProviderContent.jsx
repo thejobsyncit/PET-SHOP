@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import ProviderWalletPayoutView from '../../../../components/dashboards/ProviderWalletPayoutView.jsx';
 import ProviderReviewsView from '../../../../components/dashboards/ProviderReviewsView.jsx';
 import { apiRequest } from '../../../../services/api.js';
+import { guardProviderVerifiedAction } from '../../../../utils/providerVerification.js';
 import { 
   getProviderTransportService,
   saveOrUpdateTransportService,
@@ -104,6 +105,7 @@ const TransportProviderContent = ({ activeTab, user, subscription, onOpenSubscri
   // Handle Publish/Update Service
   const handleSaveService = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'post or update transport services')) return;
     if (!serviceForm.name.trim()) {
       toast.error('Please enter your service/business name');
       return;
@@ -258,6 +260,7 @@ const TransportProviderContent = ({ activeTab, user, subscription, onOpenSubscri
 
   const handleAddVehicle = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'add vehicles or publish fleet services')) return;
     if (!newVehicleForm.name.trim() || !newVehicleForm.regNumber.trim()) {
       toast.error('Please enter vehicle name and registration plate.');
       return;

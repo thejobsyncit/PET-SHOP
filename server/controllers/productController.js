@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getProductReviewStatsMap } from '../services/reviewStatsService.js';
+import { triggerRestockNotifications } from './notificationController.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -720,6 +721,9 @@ export const updateProduct = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
     clearProductCache();
+    if (Number(product.stock) > 0) {
+      try { triggerRestockNotifications(product); } catch (_) {}
+    }
     res.json({ success: true, product });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

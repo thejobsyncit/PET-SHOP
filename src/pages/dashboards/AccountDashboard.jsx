@@ -5,8 +5,9 @@ import {
   User, MapPin, ClipboardList, ShoppingBag, Plus, Trash2, CircleCheck,
   ShieldAlert, Clock, LogOut, Heart, HeartHandshake, ShieldCheck, MessageSquare, Phone,
   ExternalLink, Check, AlertCircle, ArrowRight, Sparkles, Filter, ChevronRight,
-  Truck, Calendar, Eye, EyeOff, Lock, KeyRound, Download, FileText, Printer, X
+  Truck, Calendar, Eye, EyeOff, Lock, KeyRound, Download, FileText, Printer, X, Settings
 } from 'lucide-react';
+import ProfileSettingsView from '../../components/common/ProfileSettingsView.jsx';
 import { 
   fetchProfile, 
   updateProfile, 
@@ -222,13 +223,13 @@ const AccountDashboard = () => {
       return;
     }
 
-    // Strictly verify payment was completed with a genuine transaction ID and belongs to current user
-    const invNo = m.transactionId;
-    const isPaid = (m.paymentStatus === 'PAID' || m.paymentStatus === 'Paid') && (Number(m.totalPaid) > 0 || m.isPaid === true);
+    // Strictly verify payment was completed with a genuine transaction ID and positive paid amount
+    const invNo = String(m.transactionId || '').trim();
+    const isPaid = (m.paymentStatus === 'PAID' || m.paymentStatus === 'Paid') && Number(m.totalPaid) > 0;
     const mEmail = (m.userEmail || '').trim().toLowerCase();
     const uEmail = (user?.email || '').trim().toLowerCase();
 
-    if (!isValidPaidMembership || !isPaid || !invNo || invNo === 'TXN-ACTIVE' || invNo === 'TXN_PET_69033320' || m.status !== 'ACTIVE' || !mEmail || !uEmail || mEmail !== uEmail) {
+    if (!isValidPaidMembership || !isPaid || !invNo || invNo === 'TXN-ACTIVE' || invNo === 'TXN_PET_69033320' || invNo === 'UNPAID' || invNo === 'FREE' || m.status !== 'ACTIVE' || !mEmail || !uEmail || mEmail !== uEmail) {
       toast.error('No verified payment record found for this subscription. Please complete payment first.');
       return;
     }
@@ -464,7 +465,12 @@ const AccountDashboard = () => {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      navigate('/login', { state: { from: location.pathname + location.search } });
+      const justLoggedOut = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('joshpetshub_just_logged_out') === '1';
+      if (justLoggedOut) {
+        navigate('/', { replace: true });
+      } else {
+        navigate('/login', { replace: true, state: { from: location.pathname + location.search } });
+      }
     } else if (user?.role === 'SERVICE_PROVIDER') {
       navigate('/provider-dashboard', { replace: true });
     } else {
@@ -607,15 +613,10 @@ const AccountDashboard = () => {
     // If both records specify a valid user ID and they don't match, reject
     if (cId && cId !== 'usr-custom' && bUserId && bUserId !== 'usr-custom' && cId !== bUserId) return false;
 
-    // Primary matches: User ID or Email
+    // Primary matches: User ID or Email (never share across accounts by phone number)
     if (cId && bUserId && bUserId !== 'usr-custom' && bUserId === cId) return true;
     if (cEmail && bEmail && bEmail === cEmail) return true;
 
-    // Phone fallback only if neither record has an email conflict and phone is not a dummy/placeholder
-    const isGenericPhone = !bPhone || bPhone === '9876543210' || bPhone === '9000000000' || bPhone === '9000000001' || bPhone === '9000000002';
-    if (!isGenericPhone && cPhone && cPhone.length >= 10 && bPhone && (bPhone === cPhone || bPhone.endsWith(cPhone) || cPhone.endsWith(bPhone))) {
-      return true;
-    }
     return false;
   };
 
@@ -623,13 +624,9 @@ const AccountDashboard = () => {
     if (!o || !currentUser) return false;
     const cId = String(currentUser.id || currentUser._id || '').trim();
     const cEmail = (currentUser.email || '').toLowerCase().trim();
-    const cPhone = (currentUser.mobile || currentUser.phone) ? String(currentUser.mobile || currentUser.phone).replace(/\D/g, '').slice(-10) : '';
 
     const oUserId = String(o.userId || o.user_id || o.user?._id || o.user?.id || (typeof o.user === 'string' ? o.user : '') || '').trim();
     const oEmail = (o.userEmail || o.buyerEmail || o.customerEmail || o.email || o.customer?.email || o.user?.email || '').toLowerCase().trim();
-    const oPhone = (o.userPhone || o.buyerPhone || o.customerPhone || o.phone || o.mobile || o.customer?.phone)
-      ? String(o.userPhone || o.buyerPhone || o.customerPhone || o.phone || o.mobile || o.customer?.phone).replace(/\D/g, '').slice(-10)
-      : '';
 
     if (cEmail && oEmail && cEmail !== oEmail) return false;
     if (cId && cId !== 'usr-custom' && oUserId && oUserId !== 'usr-custom' && cId !== oUserId) return false;
@@ -637,10 +634,6 @@ const AccountDashboard = () => {
     if (cId && oUserId && oUserId !== 'usr-custom' && oUserId === cId) return true;
     if (cEmail && oEmail && oEmail === cEmail) return true;
 
-    const isGenericPhone = !oPhone || oPhone === '9876543210' || oPhone === '9000000000';
-    if (!isGenericPhone && cPhone && cPhone.length >= 10 && oPhone && (oPhone === cPhone || oPhone.endsWith(cPhone) || cPhone.endsWith(oPhone))) {
-      return true;
-    }
     return false;
   };
 
@@ -655,9 +648,6 @@ const AccountDashboard = () => {
       const qParams = new URLSearchParams();
       if (activeUser?.email) qParams.set('email', activeUser.email);
       if (activeUser?._id || activeUser?.id) qParams.set('userId', activeUser._id || activeUser.id);
-      const userMobileClean = (activeUser?.mobile || activeUser?.phone || '').replace(/\D/g, '').slice(-10);
-      const isDummyPhone = !userMobileClean || userMobileClean === '9876543210' || userMobileClean === '9000000000';
-      if (!isDummyPhone && userMobileClean.length >= 10) qParams.set('mobile', userMobileClean);
       const bookingsData = await apiRequest(`/bookings/my?${qParams.toString()}`);
       if (bookingsData && bookingsData.success && Array.isArray(bookingsData.bookings)) {
         const transportBookings = bookingsData.bookings
@@ -763,9 +753,6 @@ const AccountDashboard = () => {
         const qParams = new URLSearchParams();
         if (activeUser?.email) qParams.set('email', activeUser.email);
         if (activeUser?._id || activeUser?.id) qParams.set('userId', activeUser._id || activeUser.id);
-        const userMobileClean = (activeUser?.mobile || activeUser?.phone || '').replace(/\D/g, '').slice(-10);
-        const isDummyPhone = !userMobileClean || userMobileClean === '9876543210' || userMobileClean === '9000000000';
-        if (!isDummyPhone && userMobileClean.length >= 10) qParams.set('mobile', userMobileClean);
 
         const bookingsData = await apiRequest(`/bookings/my?${qParams.toString()}`);
         if (bookingsData && bookingsData.success && Array.isArray(bookingsData.bookings)) {
@@ -1054,14 +1041,17 @@ const AccountDashboard = () => {
     if (user) {
       try {
         const all = JSON.parse(localStorage.getItem('joshpetshub_mating_enquiries') || '[]');
-        const userPhone = (user.mobile || user.phone || '').replace(/\D/g, '');
+        const uId = String(user.id || user._id || '').trim();
+        const uEmail = (user.email || '').toLowerCase().trim();
         const myProposals = all.filter(p => {
           if (!p) return false;
-          const senderPhone = (p.senderPhone || p.ownerPhone || '').replace(/\D/g, '');
-          const isPhoneMatch = Boolean(userPhone && senderPhone && (userPhone.includes(senderPhone) || senderPhone.includes(userPhone)));
-          const isEmailMatch = Boolean(user.email && p.senderEmail && user.email.toLowerCase() === p.senderEmail.toLowerCase());
-          const isNameMatch = Boolean(user.name && (p.senderName === user.name || p.ownerName === user.name));
-          return isPhoneMatch || isEmailMatch || isNameMatch;
+          const pUserId = String(p.senderId || p.userId || p.user_id || '').trim();
+          const pEmail = (p.senderEmail || p.ownerEmail || p.email || '').toLowerCase().trim();
+          if (uEmail && pEmail && uEmail !== pEmail) return false;
+          if (uId && uId !== 'usr-custom' && pUserId && pUserId !== 'usr-custom' && uId !== pUserId) return false;
+          const isIdMatch = Boolean(uId && uId !== 'usr-custom' && pUserId && pUserId === uId);
+          const isEmailMatch = Boolean(uEmail && pEmail && uEmail === pEmail);
+          return isIdMatch || isEmailMatch;
         });
         setUserMatingProposals(myProposals);
       } catch (_) {
@@ -1131,14 +1121,14 @@ const AccountDashboard = () => {
         toast.error('New password cannot be the same as your current password.', { icon: '⚠️' });
         return;
       }
-      if (newPassword.length < 6) {
-        setNewPasswordError('New password must be at least 6 characters *');
-        toast.error('New password must be at least 6 characters long.', { icon: '⚠️' });
+      if (newPassword.length < 8) {
+        setNewPasswordError('New password must be at least 8 characters *');
+        toast.error('New password must be at least 8 characters long.', { icon: '⚠️' });
         return;
       }
-      if (newPassword.length > 10) {
-        setNewPasswordError('New password total length must not exceed 10 characters *');
-        toast.error('New password total length must not exceed 10 characters.', { icon: '⚠️' });
+      if (newPassword.length > 32) {
+        setNewPasswordError('New password total length must not exceed 32 characters *');
+        toast.error('New password total length must not exceed 32 characters.', { icon: '⚠️' });
         return;
       }
       if (!/[A-Z]/.test(newPassword)) {
@@ -1264,7 +1254,7 @@ const AccountDashboard = () => {
   const handleConfirmLogout = () => {
     setShowLogoutConfirm(false);
     dispatch(logout());
-    navigate('/');
+    navigate('/', { replace: true });
     toast.success('Logged out successfully.');
   };
 
@@ -1304,6 +1294,10 @@ const AccountDashboard = () => {
     }
   };
 
+  if (!isAuthenticated) {
+    return null;
+  }
+
   if (loading || !user) {
     return (
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-10 lg:py-20 flex flex-col items-center justify-center space-y-4">
@@ -1318,10 +1312,12 @@ const AccountDashboard = () => {
     membership &&
     membership.status === 'ACTIVE' &&
     (membership.paymentStatus === 'PAID' || membership.paymentStatus === 'Paid') &&
-    (Number(membership.totalPaid) > 0 || membership.isPaid === true) &&
+    Number(membership.totalPaid) > 0 &&
     membership.transactionId &&
     membership.transactionId !== 'TXN-ACTIVE' &&
     membership.transactionId !== 'TXN_PET_69033320' &&
+    membership.transactionId !== 'UNPAID' &&
+    membership.transactionId !== 'FREE' &&
     user?.email &&
     membership.userEmail &&
     membership.userEmail.trim().toLowerCase() === user.email.trim().toLowerCase()
@@ -1400,7 +1396,8 @@ const AccountDashboard = () => {
               icon: <ShieldCheck size={16} /> 
             },
             { id: 'prescriptions', label: 'Prescriptions', icon: <ClipboardList size={16} /> },
-            { id: 'addresses', label: 'Address Book', icon: <MapPin size={16} /> }
+            { id: 'addresses', label: 'Address Book', icon: <MapPin size={16} /> },
+            { id: 'profile_settings', label: 'Profile & Settings', icon: <Settings size={16} /> }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1545,7 +1542,7 @@ const AccountDashboard = () => {
                   </p>
                   <div className="pt-3">
                     <Link
-                      to="/premium-services"
+                      to="/services"
                       className="px-5 py-2.5 bg-[#0F2E23] text-[#d4af37] hover:text-white hover:bg-[#163f30] rounded-xl text-xs font-bold shadow transition inline-flex items-center gap-1.5"
                     >
                       <Sparkles size={14} />
@@ -1592,6 +1589,16 @@ const AccountDashboard = () => {
                           <div>
                             <p className="text-gray-400 font-medium">DATE PLACED</p>
                             <p className="font-semibold text-primary">{orderDate}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-400 font-medium">EXPECTED DELIVERY</p>
+                            <p className="font-semibold text-emerald-700">
+                              {new Date(
+                                order.expectedDeliveryDate ||
+                                order.expected_delivery_date ||
+                                (new Date(order.createdAt || order.created_at || Date.now()).getTime() + 5 * 86400000)
+                              ).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </p>
                           </div>
                           <div>
                             <p className="text-gray-400 font-medium">SHIPPING STATUS</p>
@@ -2309,12 +2316,14 @@ const AccountDashboard = () => {
                 <h2 className="font-serif text-lg font-bold text-primary">
                   Shipping Addresses
                 </h2>
-                <button
-                  onClick={() => setShowAddressForm(!showAddressForm)}
-                  className="px-3.5 py-2 bg-[#0F2E23] hover:bg-[#163f30] text-[#d4af37] hover:text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
-                >
-                  <Plus size={14} /> <span>{showAddressForm ? 'Close Form' : 'Add New Address'}</span>
-                </button>
+                {((displayedAddresses && displayedAddresses.length > 0) || showAddressForm) && (
+                  <button
+                    onClick={() => setShowAddressForm(!showAddressForm)}
+                    className="px-3.5 py-2 bg-[#0F2E23] hover:bg-[#163f30] text-[#d4af37] hover:text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  >
+                    <Plus size={14} /> <span>{showAddressForm ? 'Close Form' : 'Add New Address'}</span>
+                  </button>
+                )}
               </div>
 
               {/* Address Addition Form */}
@@ -2456,6 +2465,16 @@ const AccountDashboard = () => {
           {/* =========================================================================
               TAB 6: PROFILE DETAILS
              ========================================================================= */}
+          {activeTab === 'profile_settings' && (
+            <div id="section-profile_settings" className="scroll-mt-24">
+              <ProfileSettingsView
+                user={user}
+                token={localStorage.getItem('joshpetshub_token')}
+                onProfileUpdated={() => dispatch(fetchProfile())}
+              />
+            </div>
+          )}
+
           {activeTab === 'profile' && (
             <div id="section-profile" className="space-y-6 scroll-mt-24">
               <h2 className="font-serif text-lg font-bold text-primary border-b border-beige pb-2">
