@@ -14,8 +14,7 @@ const ROLE_BADGE_STYLES = {
   'Service Operations': 'bg-emerald-50 text-emerald-700',
   'Finance & Accounts': 'bg-amber-50 text-amber-700',
   'Provider Relations': 'bg-violet-50 text-violet-700',
-  'Marketing & Growth': 'bg-pink-50 text-pink-700',
-  'Quality & Compliance': 'bg-indigo-50 text-indigo-700'
+  'Marketing & Growth': 'bg-pink-50 text-pink-700'
 };
 
 const SuperAdminEmployeesView = ({ mode = 'employees' }) => {
@@ -77,7 +76,6 @@ const SuperAdminEmployeesView = ({ mode = 'employees' }) => {
       'Finance & Accounts',
       'Provider Relations',
       'Marketing & Growth',
-      'Quality & Compliance',
       'Technical Support',
       'E-Commerce Operations'
     ]);

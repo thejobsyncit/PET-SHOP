@@ -1,5 +1,110 @@
 [
   {
+    "id": "audit_1796380733782_a3ga",
+    "actor_user_id": "superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Quality & Compliance",
+    "department_name": "Quality & Compliance",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_qual_08",
+    "old_data": {
+      "email": "compliance.mgr@joshpetshub.com",
+      "name": "Dr. Suresh Reddy"
+    },
+    "new_data": {
+      "email": "compliance.mgr@joshpetshub.com",
+      "name": "Dr. Suresh Reddy",
+      "role": "Payout Executive"
+    },
+    "created_at": "2026-12-04T10:38:53.782Z"
+  },
+  {
+    "id": "audit_1796380404592_8vvu",
+    "actor_user_id": "superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "CRM Operations & Administration",
+    "department_name": "CRM Operations & Administration",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795585747498",
+    "old_data": {
+      "email": "ooryas650@gmail.com",
+      "name": "SOORYA .B"
+    },
+    "new_data": {
+      "email": "ooryas650@gmail.com",
+      "name": "SOORYA .B",
+      "role": "Refund Executive"
+    },
+    "created_at": "2026-12-04T10:33:24.592Z"
+  },
+  {
+    "id": "audit_1796378712789_7c69",
+    "actor_user_id": "superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Finance & Accounts",
+    "department_name": "Finance & Accounts",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795228325840",
+    "old_data": {
+      "email": "soorya@gmail.com",
+      "name": "sam"
+    },
+    "new_data": {
+      "email": "soorya@gmail.com",
+      "name": "sam",
+      "role": "Payment Executive"
+    },
+    "created_at": "2026-12-04T10:05:12.790Z"
+  },
+  {
+    "id": "audit_1796378305737_zzmk",
+    "actor_user_id": "superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Finance & Accounts",
+    "department_name": "Finance & Accounts",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795228325840",
+    "old_data": {
+      "email": "soorya@gmail.com",
+      "name": "sam"
+    },
+    "new_data": {
+      "email": "soorya@gmail.com",
+      "name": "sam",
+      "role": "Accountant"
+    },
+    "created_at": "2026-12-04T09:58:25.737Z"
+  },
+  {
+    "id": "audit_1796377380779_jk6i",
+    "actor_user_id": "usr_superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Service Operations",
+    "department_name": "Service Operations",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795228325840",
+    "old_data": {
+      "email": "soorya@gmail.com",
+      "name": "sam"
+    },
+    "new_data": {
+      "email": "soorya@gmail.com",
+      "name": "sam",
+      "role": "Finance Manager"
+    },
+    "created_at": "2026-12-04T09:43:00.779Z"
+  },
+  {
     "id": "audit_1796212897369_k9s1",
     "actor_user_id": "usr_superadmin",
     "actor_email": "superadmin@joshpetshub.com",

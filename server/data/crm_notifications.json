@@ -315,27 +315,6 @@
     "read_at": "2026-12-02T10:35:44.467Z"
   },
   {
-    "id": "notif_1796207631645_8x9k",
-    "recipient_employee_id": "crm_usr_fin_sub_01",
-    "recipient_email": "accountant@joshpetshub.com",
-    "title": "Shift Timing Updated (All Staff)",
-    "message": "Shift updated to General Shift (10:00 – 19:00, 9h) • Break: 60m • Grace: 15m. Effective from 2026-12-02. Note: hi to all",
-    "notification_type": "Shift",
-    "related_entity_type": "shift_schedule",
-    "related_entity_id": "crm_usr_fin_sub_01",
-    "is_read": true,
-    "created_at": "2026-12-02T10:33:51.645Z",
-    "target_scope": "all",
-    "target_department": "ALL",
-    "shift_name": "General Shift",
-    "shift_start": "10:00",
-    "shift_end": "19:00",
-    "break_minutes": 60,
-    "grace_minutes": 15,
-    "effective_from": "2026-12-02",
-    "read_at": "2026-12-02T10:35:44.631Z"
-  },
-  {
     "id": "notif_1796207631642_e7mh",
     "recipient_employee_id": "crm_usr_srv_sub_01",
     "recipient_email": "srv.ops.exec@joshpetshub.com",

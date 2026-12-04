@@ -60,14 +60,12 @@ const PRESET_MANAGERS = [
   { role: 'Service Operations Manager', email: 'service.ops@joshpetshub.com', pass: 'CrmOps@123', color: '#059669', dept: 'Service Operations' },
   { role: 'Finance Manager', email: 'finance.mgr@joshpetshub.com', pass: 'CrmFinance@123', color: '#10B981', dept: 'Finance & Accounts' },
   { role: 'Provider Relations Manager', email: 'providers.mgr@joshpetshub.com', pass: 'CrmPartner@123', color: '#8B5CF6', dept: 'Provider Relations' },
-  { role: 'Marketing Manager', email: 'marketing.mgr@joshpetshub.com', pass: 'CrmMarketing@123', color: '#EC4899', dept: 'Marketing & Growth' },
-  { role: 'Quality & Compliance Manager', email: 'compliance.mgr@joshpetshub.com', pass: 'CrmQuality@123', color: '#6366F1', dept: 'Quality & Compliance' }
+  { role: 'Marketing Manager', email: 'marketing.mgr@joshpetshub.com', pass: 'CrmMarketing@123', color: '#EC4899', dept: 'Marketing & Growth' }
 ];
 
 // Customer Support Department Complete Hierarchy (One-Tap Test Accounts)
 const PRESET_SUPPORT_ROSTER = [
   { role: 'Customer Support Manager (Head)', name: 'Kavya Menon', email: 'support.mgr@joshpetshub.com', pass: 'CrmSupport@123', color: '#0284C7' },
-  { role: 'Customer Support Executive', name: 'Neha Bhatt', email: 'support.exec@joshpetshub.com', pass: 'CrmSupportExec@123', color: '#0284C7' },
   { role: 'Email Support Executive', name: 'Pooja Sharma', email: 'email.support@joshpetshub.com', pass: 'CrmEmailExec@123', color: '#0284C7' },
   { role: 'Call Support Executive', name: 'Vikram Singh', email: 'call.support@joshpetshub.com', pass: 'CrmCallExec@123', color: '#0284C7' }
 ];
@@ -324,7 +322,6 @@ const CrmPortal = () => {
       userRoleId === 'crm_role_finance' ||
       userRoleId === 'crm_role_provider_relations' ||
       userRoleId === 'crm_role_marketing' ||
-      userRoleId === 'crm_role_quality_compliance' ||
       userDesigId.endsWith('_head') ||
       (crmUser?.isHead === true && !userRole.includes('lead') && !userRole.includes('executive'))
     )
@@ -811,7 +808,6 @@ const CrmPortal = () => {
             { id: 'consents', label: 'Cookie Consents', icon: <Cookie size={14} /> }
           ]
         },
-        { id: 'compliance', label: 'Quality & Rx Compliance', icon: <FileText size={16} /> },
         { id: 'listings', label: 'Classified Listings', icon: <Award size={16} /> },
         { id: 'users', label: 'Registered Users', icon: <Users size={16} /> },
         { id: 'providers', label: 'Provider Relations & KYC', icon: <Shield size={16} /> },
@@ -894,13 +890,6 @@ const CrmPortal = () => {
 
     // 4. Service Operations Department (Role-Specific)
     if (roleId === 'crm_role_service_ops' || roleId.includes('srv') || roleName.includes('service') || dept.includes('service operations') || dept.includes('service ops')) {
-      if (roleId === 'desig_srv_qual_exec' || roleName.includes('service quality')) {
-        return [
-          { id: 'service_ops', label: 'Service Bookings Audit', icon: <Calendar size={16} />, highlight: true },
-          { id: 'compliance', label: 'Quality & Safety Audits', icon: <FileText size={16} /> },
-          { id: 'tasks', label: 'My Quality Tasks', icon: <CheckSquare size={16} /> }
-        ];
-      }
       if (roleId === 'desig_srv_ops_sup' || roleName.includes('supervisor')) {
         return [
           { id: 'service_ops', label: 'Service Bookings Dispatch', icon: <Calendar size={16} />, highlight: true },
@@ -921,15 +910,16 @@ const CrmPortal = () => {
     }
 
     // 5. Finance & Accounts Department (Role-Specific)
-    if (roleId === 'crm_role_finance' || roleId.includes('pay') || roleId.includes('ref') || roleId.includes('accountant') || roleName.includes('finance') || roleName.includes('accountant') || roleName.includes('payment') || roleName.includes('refund') || roleName.includes('payout') || dept.includes('finance') || dept.includes('accounts')) {
-      if (roleId === 'desig_payout_exec' || roleName.includes('payout executive')) {
+    if (roleId === 'crm_role_finance' || roleId.includes('payout') || roleId.includes('ref') || roleName.includes('finance') || roleName.includes('refund') || roleName.includes('payout') || dept.includes('finance') || dept.includes('accounts')) {
+      if (roleId === 'desig_payout_exec' || desigId === 'desig_payout_exec' || roleName.includes('payout executive')) {
         return [
           { id: 'wallet', label: 'Provider Payouts Desk', icon: <Landmark size={16} />, highlight: true },
+          { id: 'finance_analytics', label: 'Payout & Outflow Stats', icon: <BarChart3 size={16} /> },
           { id: 'finance', label: 'Finance & Settlement Ledger', icon: <IndianRupee size={16} /> },
           { id: 'tasks', label: 'My Payout Tasks', icon: <CheckSquare size={16} /> }
         ];
       }
-      if (roleId === 'desig_ref_exec' || roleName.includes('refund executive')) {
+      if (roleId === 'desig_ref_exec' || desigId === 'desig_ref_exec' || roleName.includes('refund executive')) {
         return [
           { id: 'finance', label: 'Refunds & Disputes Desk', icon: <IndianRupee size={16} />, highlight: true },
           { id: 'support', label: 'Refund Support Tickets', icon: <MessageSquare size={16} /> },
@@ -951,14 +941,7 @@ const CrmPortal = () => {
 
     // 6. Provider Relations Department (Role-Specific)
     if (roleId === 'crm_role_provider_relations' || roleId.includes('prov') || roleName.includes('provider') || dept.includes('provider') || dept.includes('partner')) {
-      if (roleId === 'desig_prov_sub_exec' || roleName.includes('subscription')) {
-        return [
-          { id: 'subscriptions', label: 'Subscription Plans', icon: <CreditCard size={16} />, highlight: true },
-          { id: 'providers', label: 'Partner Directory', icon: <Shield size={16} /> },
-          { id: 'tasks', label: 'My Subscription Tasks', icon: <CheckSquare size={16} /> }
-        ];
-      }
-      if (roleId === 'desig_prov_onboard_exec' || roleId === 'desig_prov_verif_exec' || roleName.includes('onboarding') || roleName.includes('verification')) {
+      if (roleId === 'desig_prov_verif_exec' || roleName.includes('verification')) {
         return [
           { id: 'providers', label: 'Partner KYC & Verification', icon: <Shield size={16} />, highlight: true },
           { id: 'tasks', label: 'My Verification Tasks', icon: <CheckSquare size={16} /> }
@@ -1032,37 +1015,7 @@ const CrmPortal = () => {
       return items;
     }
 
-    // 8. Quality & Compliance Department (Role-Specific)
-    if (roleId === 'crm_role_quality_compliance' || roleId.includes('qa') || roleId.includes('audit') || roleId.includes('doc') || roleId.includes('policy') || roleName.includes('quality') || roleName.includes('audit') || roleName.includes('document') || roleName.includes('policy') || dept.includes('quality') || dept.includes('compliance')) {
-      if (roleId === 'desig_doc_verif_exec' || roleName.includes('document verification')) {
-        return [
-          { id: 'compliance', label: 'Rx & Document Verification', icon: <FileText size={16} />, highlight: true },
-          { id: 'providers', label: 'Partner KYC Documents', icon: <Shield size={16} /> },
-          { id: 'tasks', label: 'My Verification Tasks', icon: <CheckSquare size={16} /> }
-        ];
-      }
-      if (roleId === 'desig_policy_exec' || roleName.includes('policy')) {
-        return [
-          { id: 'compliance', label: 'Compliance & Policy Audit', icon: <FileText size={16} />, highlight: true },
-          { id: 'listings', label: 'Classified Listings Moderation', icon: <Award size={16} /> },
-          { id: 'tasks', label: 'My Policy Tasks', icon: <CheckSquare size={16} /> }
-        ];
-      }
-      const items = [
-        { id: 'compliance', label: 'Prescriptions & Safety Audit', icon: <FileText size={16} />, highlight: true }
-      ];
-      if (isManager) {
-        items.push({ id: 'listings', label: 'Classified Listings Moderation', icon: <Award size={16} /> });
-        items.push({ id: 'staff_mgmt', label: 'Quality & Audit Team', icon: <Briefcase size={16} /> });
-        items.push({ id: 'support', label: 'Safety Disputes & Cases', icon: <MessageSquare size={16} /> });
-      } else {
-        items.push({ id: 'service_ops', label: 'Service Bookings Audit', icon: <Calendar size={16} /> });
-      }
-      items.push({ id: 'tasks', label: isManager ? 'Inspection Task Queue' : 'My Audit Tasks', icon: <CheckSquare size={16} /> });
-      return items;
-    }
-
-    // 9. CRM Operations & Administration Subordinates (CRM Executive, etc.)
+    // 8. CRM Operations & Administration Subordinates (CRM Executive, etc.)
     if (dept.includes('operations') || dept.includes('admin')) {
       return [
         { id: 'customers', label: 'Customer Records', icon: <Users size={16} />, highlight: true },
@@ -1729,7 +1682,14 @@ const CrmPortal = () => {
 
           {/* SECTION 6: FINANCE & PAYOUTS DESK */}
           {activeSection === 'finance' && (
-            <FinanceManagerView crmToken={crmToken} />
+            <FinanceManagerView
+              crmToken={crmToken}
+              refundsOnly={
+                (crmUser?.roleId || '').toLowerCase() === 'desig_ref_exec' ||
+                (crmUser?.designationId || '').toLowerCase() === 'desig_ref_exec' ||
+                (crmUser?.roleName || '').toLowerCase().includes('refund executive')
+              }
+            />
           )}
 
           {/* SECTION: ATTENDANCE-BASED MONTHLY PAYROLL */}
@@ -1747,7 +1707,7 @@ const CrmPortal = () => {
           {/* SECTION: CENTRAL WALLET & SERVICE PROVIDER PAYOUTS */}
           {activeSection === 'wallet' && (
             <div className="space-y-6">
-              <SuperAdminPlatformWalletView />
+              <SuperAdminPlatformWalletView crmToken={crmToken} />
             </div>
           )}
 

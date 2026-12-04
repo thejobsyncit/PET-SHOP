@@ -40,6 +40,7 @@ import {
   clearReadNotifications,
   getAuditLogs,
   crmAdminOrSuperAdminAuth,
+  crmFinanceAuth,
   getBookings,
   updateBookingStatus,
   getOrders,
@@ -127,7 +128,7 @@ router.put('/orders/:id/status', updateOrderStatus);
 
 // Finance Manager (Reconciliation, Payouts & Refunds)
 router.get('/finance', getFinanceOverview);
-router.get('/finance/analytics', crmAdminOrSuperAdminAuth, getFinanceAnalytics);
+router.get('/finance/analytics', crmFinanceAuth, getFinanceAnalytics);
 router.get('/finance/payouts', getFinancePayouts);
 router.get('/finance/payouts/export', exportFinancePayoutsCsv);
 router.put('/finance/refunds/:id', processRefund);

@@ -528,6 +528,91 @@ export const crmAdminOrSuperAdminAuth = async (req, res, next) => {
   }
 };
 
+/**
+ * Middleware: Allows SuperAdmin, CRM Admin, or Finance & Accounts staff (Manager, Refund/Payout Executives)
+ */
+export const crmFinanceAuth = async (req, res, next) => {
+  try {
+    let token;
+    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+      token = req.headers.authorization.split(' ')[1];
+    } else if (req.cookies && req.cookies.joshpetshub_token) {
+      token = req.cookies.joshpetshub_token;
+    }
+
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'Authentication required. Token missing.' });
+    }
+
+    if (token === 'demo-superadmin-token') {
+      req.user = { id: 'usr_superadmin', email: 'superadmin@joshpetshub.com', role: 'SUPERADMIN', isSuperAdmin: true, isGlobal: true };
+      return next();
+    }
+
+    const decoded = jwt.verify(token, JWT_SECRET);
+
+    if (
+      decoded.role === 'SUPERADMIN' ||
+      decoded.role === 'ADMIN' ||
+      decoded.email === 'superadmin@joshpetshub.com' ||
+      decoded.email === 'admin@joshpetshub.com'
+    ) {
+      req.user = { id: decoded.id, email: decoded.email, role: 'SUPERADMIN', isSuperAdmin: true, isGlobal: true };
+      return next();
+    }
+
+    const staffList = readJson(STAFF_FILE, []);
+    const rolesList = readJson(ROLES_FILE, []);
+    const staffMember = staffList.find(s => s.id === decoded.id || s.email?.toLowerCase() === decoded.email?.toLowerCase());
+
+    if (!staffMember || staffMember.isActive === false) {
+      return res.status(403).json({ success: false, message: 'Access denied: CRM staff account is deactivated or not found.' });
+    }
+
+    const assignedRole = rolesList.find(r => r.id === staffMember.roleId);
+    const roleId = (staffMember.roleId || '').toLowerCase();
+    const desigId = (staffMember.designationId || '').toLowerCase();
+    const roleName = (assignedRole?.name || staffMember.roleName || '').toLowerCase();
+    const dept = (staffMember.department || '').toLowerCase();
+
+    const isAllowed =
+      roleId === 'crm_role_admin' ||
+      assignedRole?.slug === 'crm_admin' ||
+      roleId === 'crm_role_finance' ||
+      roleId.includes('payout_exec') ||
+      roleId.includes('ref_exec') ||
+      desigId.includes('payout_exec') ||
+      desigId.includes('ref_exec') ||
+      dept.includes('finance') ||
+      dept.includes('accounts') ||
+      roleName.includes('finance') ||
+      roleName.includes('payout') ||
+      roleName.includes('refund') ||
+      assignedRole?.permissions?.view_finance === true;
+
+    if (!isAllowed) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: Finance & Accounts authorization required.'
+      });
+    }
+
+    req.user = {
+      id: staffMember.id,
+      email: staffMember.email,
+      name: staffMember.name,
+      roleId: staffMember.roleId,
+      roleName: assignedRole?.name || staffMember.roleName,
+      department: staffMember.department,
+      isSuperAdmin: false,
+      permissions: assignedRole?.permissions || {}
+    };
+    return next();
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Invalid or expired session. Please log in again.' });
+  }
+};
+
 /* =========================================================================
    DEPARTMENTS & DESIGNATIONS ENDPOINTS
    ========================================================================= */

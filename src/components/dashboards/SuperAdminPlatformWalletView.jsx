@@ -9,7 +9,7 @@ import {
 import toast from 'react-hot-toast';
 import { apiRequest } from '../../services/api.js';
 
-const SuperAdminPlatformWalletView = () => {
+const SuperAdminPlatformWalletView = ({ crmToken }) => {
   const [platformWallet, setPlatformWallet] = useState(null);
   const [adminPayouts, setAdminPayouts] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -24,13 +24,16 @@ const SuperAdminPlatformWalletView = () => {
   const [payoutTransferRef, setPayoutTransferRef] = useState('');
   const [isSubmittingPayoutAction, setIsSubmittingPayoutAction] = useState(false);
 
+  const getAuthOptions = () => crmToken ? { headers: { Authorization: `Bearer ${crmToken}` } } : {};
+
   // Fetch live Central Wallet Data
   const loadPlatformWalletData = async () => {
     setIsLoading(true);
     try {
+      const authOpts = getAuthOptions();
       const [walletRes, payoutsRes] = await Promise.all([
-        apiRequest('/wallet-payouts/platform-wallet'),
-        apiRequest('/wallet-payouts/admin/payout-requests')
+        apiRequest('/wallet-payouts/platform-wallet', authOpts),
+        apiRequest('/wallet-payouts/admin/payout-requests', authOpts)
       ]);
 
       if (walletRes && walletRes.success) {
@@ -84,6 +87,7 @@ const SuperAdminPlatformWalletView = () => {
     setIsSubmittingPayoutAction(true);
     try {
       const res = await apiRequest('/wallet-payouts/admin/process-payout', {
+        ...getAuthOptions(),
         method: 'POST',
         body: JSON.stringify({
           payoutId: activePayoutForAction.id,

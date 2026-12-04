@@ -42,8 +42,7 @@ const DEFAULT_DEPARTMENTS = [
   'Service Operations',
   'Finance & Accounts',
   'Provider Relations',
-  'Marketing & Growth',
-  'Quality & Compliance'
+  'Marketing & Growth'
 ];
 
 const CrmAccessManagerView = () => {

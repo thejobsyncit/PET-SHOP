@@ -261,6 +261,8 @@ export const adminOrFinance = (req, res, next) => {
     roleId.includes('superadmin') ||
     roleId.includes('admin') ||
     roleId.includes('finance') ||
+    roleId.includes('payout_exec') ||
+    roleId.includes('ref_exec') ||
     dept.includes('finance') ||
     dept.includes('accounts') ||
     dept.includes('administration') ||

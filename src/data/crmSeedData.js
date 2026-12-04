@@ -43,13 +43,6 @@ export const SEED_CRM_DEPARTMENTS = [
     code: "MKTG_GRW",
     description: "Campaign creation, promotional coupons, lead management, and growth analytics.",
     headRoleId: "crm_role_marketing"
-  },
-  {
-    id: "dept_quality",
-    name: "Quality & Compliance",
-    code: "QUAL_CMP",
-    description: "Service audits, prescription approvals, vendor compliance, and safety standards.",
-    headRoleId: "crm_role_quality_compliance"
   }
 ];
 
@@ -81,18 +74,6 @@ export const SEED_CRM_DESIGNATIONS = [
   },
 
   // 2. Customer Support Department (Manager -> Executives)
-  {
-    id: "desig_cust_support_exec",
-    departmentId: "dept_support",
-    department: "Customer Support",
-    name: "Customer Support Executive",
-    slug: "customer_support_executive",
-    category: "Employee Designation",
-    reportingTo: "Customer Support Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_tickets: true, manage_tickets: true, view_customers: true, update_assigned_tasks: true }
-  },
   {
     id: "desig_email_support_exec",
     departmentId: "dept_support",
@@ -131,56 +112,8 @@ export const SEED_CRM_DESIGNATIONS = [
     status: "Active",
     permissions: { view_bookings: true, manage_bookings: true, view_providers: true, manage_tasks: true }
   },
-  {
-    id: "desig_srv_qual_exec",
-    departmentId: "dept_service_ops",
-    department: "Service Operations",
-    name: "Service Quality Executive",
-    slug: "service_quality_executive",
-    category: "Employee Designation",
-    reportingTo: "Service Operations Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_bookings: true, manage_bookings: true, view_quality: true, manage_tasks: true }
-  },
-  {
-    id: "desig_srv_ops_exec",
-    departmentId: "dept_service_ops",
-    department: "Service Operations",
-    name: "Service Operations Executive",
-    slug: "service_operations_executive",
-    category: "Employee Designation",
-    reportingTo: "Service Operations Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_bookings: true, manage_bookings: true, manage_tasks: true }
-  },
 
   // 4. Finance & Accounts
-  {
-    id: "desig_accountant",
-    departmentId: "dept_finance",
-    department: "Finance & Accounts",
-    name: "Accountant",
-    slug: "accountant",
-    category: "Employee Designation",
-    reportingTo: "Finance Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_finance: true, view_orders: true, manage_tasks: true }
-  },
-  {
-    id: "desig_pay_exec",
-    departmentId: "dept_finance",
-    department: "Finance & Accounts",
-    name: "Payment Executive",
-    slug: "payment_executive",
-    category: "Employee Designation",
-    reportingTo: "Finance Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_finance: true, manage_tasks: true }
-  },
   {
     id: "desig_ref_exec",
     departmentId: "dept_finance",
@@ -208,18 +141,6 @@ export const SEED_CRM_DESIGNATIONS = [
 
   // 5. Provider Relations
   {
-    id: "desig_prov_onboard_exec",
-    departmentId: "dept_providers",
-    department: "Provider Relations",
-    name: "Provider Onboarding Executive",
-    slug: "provider_onboarding_executive",
-    category: "Employee Designation",
-    reportingTo: "Provider Relations Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_providers: true, manage_providers: true, manage_tasks: true }
-  },
-  {
     id: "desig_prov_verif_exec",
     departmentId: "dept_providers",
     department: "Provider Relations",
@@ -243,30 +164,6 @@ export const SEED_CRM_DESIGNATIONS = [
     status: "Active",
     permissions: { view_providers: true, view_tickets: true, manage_tasks: true }
   },
-  {
-    id: "desig_prov_rel_exec",
-    departmentId: "dept_providers",
-    department: "Provider Relations",
-    name: "Provider Relationship Executive",
-    slug: "provider_relationship_executive",
-    category: "Employee Designation",
-    reportingTo: "Provider Relations Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_providers: true, manage_tasks: true }
-  },
-  {
-    id: "desig_prov_sub_exec",
-    departmentId: "dept_providers",
-    department: "Provider Relations",
-    name: "Provider Subscription Executive",
-    slug: "provider_subscription_executive",
-    category: "Employee Designation",
-    reportingTo: "Provider Relations Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_providers: true, manage_tasks: true }
-  },
 
   // 6. Marketing & Growth
   {
@@ -280,56 +177,6 @@ export const SEED_CRM_DESIGNATIONS = [
     isHead: false,
     status: "Active",
     permissions: { view_leads: true, manage_leads: true, manage_tasks: true }
-  },
-
-  // 7. Quality & Compliance
-  {
-    id: "desig_qa_exec",
-    departmentId: "dept_quality",
-    department: "Quality & Compliance",
-    name: "Quality Assurance Executive",
-    slug: "quality_assurance_executive",
-    category: "Employee Designation",
-    reportingTo: "Quality & Compliance Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_quality: true, manage_quality: true, manage_tasks: true }
-  },
-  {
-    id: "desig_srv_audit_exec",
-    departmentId: "dept_quality",
-    department: "Quality & Compliance",
-    name: "Service Audit Executive",
-    slug: "service_audit_executive",
-    category: "Employee Designation",
-    reportingTo: "Quality & Compliance Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_quality: true, manage_tasks: true }
-  },
-  {
-    id: "desig_doc_verif_exec",
-    departmentId: "dept_quality",
-    department: "Quality & Compliance",
-    name: "Document Verification Executive",
-    slug: "document_verification_executive",
-    category: "Employee Designation",
-    reportingTo: "Quality & Compliance Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_quality: true, manage_quality: true, manage_tasks: true }
-  },
-  {
-    id: "desig_policy_exec",
-    departmentId: "dept_quality",
-    department: "Quality & Compliance",
-    name: "Policy & Standards Executive",
-    slug: "policy_standards_executive",
-    category: "Employee Designation",
-    reportingTo: "Quality & Compliance Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_quality: true, manage_tasks: true }
   },
 
   // Deprecated roles per Phase 1
@@ -562,42 +409,6 @@ export const SEED_CRM_ROLES = [
     },
     createdAt: "2026-11-17T06:00:00.000Z"
   },
-  {
-    id: "crm_role_quality_compliance",
-    name: "Quality & Compliance Manager",
-    slug: "quality_compliance_manager",
-    description: "Veterinary prescription verification for pharmacy orders, service quality audits, dispute mediation, and animal safety standards.",
-    department: "Quality & Compliance",
-    color: "#6366F1",
-    isSystem: true,
-    isHead: true,
-    status: "Active",
-    permissions: {
-      manage_staff: true,
-      manage_roles: true,
-      view_customers: true,
-      manage_customers: false,
-      view_leads: false,
-      manage_leads: false,
-      view_orders: true,
-      manage_orders: false,
-      view_bookings: true,
-      manage_bookings: false,
-      view_tickets: true,
-      manage_tickets: true,
-      manage_tasks: true,
-      view_finance: false,
-      manage_finance: false,
-      view_providers: true,
-      manage_providers: false,
-      view_quality: true,
-      manage_quality: true,
-      view_tech: false,
-      manage_tech: false,
-      export_data: false
-    },
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
 
   // Deprecated roles per Phase 1 (Kept for historical audit compliance, but marked Deprecated)
   {
@@ -677,23 +488,6 @@ export const SEED_CRM_STAFF = [
     createdAt: "2026-11-17T06:00:00.000Z"
   },
   {
-    id: "crm_usr_support_sub_01",
-    name: "Neha Bhatt",
-    email: "support.exec@joshpetshub.com",
-    password: "CrmSupportExec@123",
-    phone: "+91 98451 22336",
-    roleId: "desig_cust_support_exec",
-    roleName: "Customer Support Executive",
-    department: "Customer Support",
-    designationId: "desig_cust_support_exec",
-    designationName: "Customer Support Executive",
-    reportingManagerId: "crm_usr_support_lead",
-    isHead: false,
-    isActive: true,
-    lastLogin: "2026-11-21T07:45:10.000Z",
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
-  {
     id: "crm_usr_support_email",
     name: "Pooja Sharma",
     email: "email.support@joshpetshub.com",
@@ -743,20 +537,6 @@ export const SEED_CRM_STAFF = [
     lastLogin: "2026-11-17T08:41:28.452Z",
     createdAt: "2026-11-17T06:00:00.000Z"
   },
-  {
-    id: "crm_usr_srv_sub_01",
-    name: "Karan Johal",
-    email: "karan.ops@joshpetshub.com",
-    password: "CrmStaff@123",
-    phone: "+91 98112 55444",
-    roleId: "desig_srv_ops_exec",
-    roleName: "Service Operations Executive",
-    department: "Service Operations",
-    designationName: "Service Operations Executive",
-    isActive: true,
-    lastLogin: null,
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
 
   // 4. Finance & Accounts
   {
@@ -773,34 +553,6 @@ export const SEED_CRM_STAFF = [
     lastLogin: "2026-11-17T08:41:30.719Z",
     createdAt: "2026-11-17T06:00:00.000Z"
   },
-  {
-    id: "crm_usr_fin_sub_01",
-    name: "Nitin Gadve",
-    email: "nitin.acc@joshpetshub.com",
-    password: "CrmStaff@123",
-    phone: "+91 98334 77890",
-    roleId: "desig_accountant",
-    roleName: "Accountant",
-    department: "Finance & Accounts",
-    designationName: "Accountant",
-    isActive: true,
-    lastLogin: null,
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
-  {
-    id: "crm_usr_fin_sub_02",
-    name: "Harish Gupta",
-    email: "harish.pay@joshpetshub.com",
-    password: "CrmStaff@123",
-    phone: "+91 98334 77891",
-    roleId: "desig_pay_exec",
-    roleName: "Payment Executive",
-    department: "Finance & Accounts",
-    designationName: "Payment Executive",
-    isActive: true,
-    lastLogin: null,
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
 
   // 5. Provider Relations
   {
@@ -813,20 +565,6 @@ export const SEED_CRM_STAFF = [
     roleName: "Provider Relations Manager",
     department: "Provider Relations",
     designationName: "Provider Relations Manager",
-    isActive: true,
-    lastLogin: null,
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
-  {
-    id: "crm_usr_prov_sub_01",
-    name: "Deepa Krishnan",
-    email: "deepa.prov@joshpetshub.com",
-    password: "CrmStaff@123",
-    phone: "+91 98445 88991",
-    roleId: "desig_prov_onboard_exec",
-    roleName: "Provider Onboarding Executive",
-    department: "Provider Relations",
-    designationName: "Provider Onboarding Executive",
     isActive: true,
     lastLogin: null,
     createdAt: "2026-11-17T06:00:00.000Z"
@@ -857,36 +595,6 @@ export const SEED_CRM_STAFF = [
     roleName: "Digital Marketing Executive",
     department: "Marketing & Growth",
     designationName: "Digital Marketing Executive",
-    isActive: true,
-    lastLogin: null,
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
-
-  // 7. Quality & Compliance
-  {
-    id: "crm_usr_qual_08",
-    name: "Dr. Suresh Reddy",
-    email: "compliance.mgr@joshpetshub.com",
-    password: "CrmQuality@123",
-    phone: "+91 98667 11223",
-    roleId: "crm_role_quality_compliance",
-    roleName: "Quality & Compliance Manager",
-    department: "Quality & Compliance",
-    designationName: "Quality & Compliance Manager",
-    isActive: true,
-    lastLogin: null,
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
-  {
-    id: "crm_usr_qual_sub_01",
-    name: "Dr. Priya Deshmukh",
-    email: "priya.qual@joshpetshub.com",
-    password: "CrmStaff@123",
-    phone: "+91 98667 11224",
-    roleId: "desig_qa_exec",
-    roleName: "Quality Assurance Executive",
-    department: "Quality & Compliance",
-    designationName: "Quality Assurance Executive",
     isActive: true,
     lastLogin: null,
     createdAt: "2026-11-17T06:00:00.000Z"
