@@ -815,7 +815,6 @@ const CrmPortal = () => {
         { id: 'service_ops', label: 'Service Bookings Oversight', icon: <Calendar size={16} /> },
         { id: 'support', label: 'Customer Support Desk', icon: <MessageSquare size={16} /> },
         { id: 'tech', label: 'Tech Support & Health', icon: <RefreshCw size={16} /> },
-        { id: 'customers', label: 'Customer 360 Lookup', icon: <Users size={16} /> },
         { id: 'tasks', label: 'Task Workflow Queue', icon: <CheckSquare size={16} /> }
       ];
     }
