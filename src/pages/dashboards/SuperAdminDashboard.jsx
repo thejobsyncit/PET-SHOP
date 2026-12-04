@@ -8,7 +8,7 @@ import {
 import {
   TrendingUp, ShoppingBag, Users, AlertTriangle, Clock,
   Plus, Edit, Trash, Check, X, FileText, CheckCircle, RefreshCw, ChevronRight, MessageSquare, Heart, Lock, Mail, ShieldAlert, Award, ShieldCheck, Menu, Cookie, BookOpen, ExternalLink,
-  Landmark, Megaphone, Tag, Briefcase, Building, UserCheck, CreditCard, Sparkles, ChevronDown, Wallet, Calendar, ListTodo, IndianRupee, Settings, Eye, Download
+  Landmark, Megaphone, Tag, Briefcase, Building, UserCheck, CreditCard, Sparkles, ChevronDown, Wallet, Calendar, ListTodo, IndianRupee, Settings, Eye, Download, Search
 } from 'lucide-react';
 import { apiRequest } from '../../services/api.js';
 import { login, logout, setAuthenticatedUser } from '../../store/slices/authSlice.js';
@@ -90,6 +90,7 @@ const SuperAdminDashboard = () => {
   const [usersList, setUsersList] = useState([]);
   const [providersList, setProvidersList] = useState([]);
   const [providerVerificationTab, setProviderVerificationTab] = useState('verify'); // 'verify' | 'verified'
+  const [providerSearch, setProviderSearch] = useState('');
   const [activeAccountTab, setActiveAccountTab] = useState('users'); // 'users' | 'providers'
   const [enquiriesList, setEnquiriesList] = useState([]);
   const [consentsList, setConsentsList] = useState([]);
@@ -1408,7 +1409,29 @@ const SuperAdminDashboard = () => {
                 const isProviderVerified = (p) => (p.verificationStatus || p.verification_status) === 'Verified' || p.isVerified === true;
                 const unverifiedProviders = providersList.filter((p) => !isProviderVerified(p));
                 const verifiedProviders = providersList.filter((p) => isProviderVerified(p));
-                const displayedProviders = providerVerificationTab === 'verified' ? verifiedProviders : unverifiedProviders;
+                const tabProviders = providerVerificationTab === 'verified' ? verifiedProviders : unverifiedProviders;
+                const q = providerSearch.trim().toLowerCase();
+                const displayedProviders = !q
+                  ? tabProviders
+                  : tabProviders.filter((p) =>
+                      [
+                        p.businessName,
+                        p.name,
+                        p.email,
+                        p.mobile,
+                        p.phone,
+                        p.whatsapp,
+                        p.serviceCategory,
+                        p.service_category,
+                        p.city,
+                        p.location,
+                        p.state,
+                        p.govtProofNumber,
+                        p.govt_proof_number,
+                      ]
+                        .filter(Boolean)
+                        .some((val) => String(val).toLowerCase().includes(q))
+                    );
                 return (
                 <div className="space-y-6 animate-in fade-in duration-200">
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3EBE5] pb-3">
@@ -1420,29 +1443,51 @@ const SuperAdminDashboard = () => {
                         Dedicated service_providers table records: veterinarians, hostels, grooming spas, sellers, and clinics.
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 bg-[#F1F6F2] p-1 rounded-lg border border-[#E3EBE5]">
-                      <button
-                        type="button"
-                        onClick={() => setProviderVerificationTab('verify')}
-                        className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
-                          providerVerificationTab === 'verify'
-                            ? 'bg-amber-600 text-white shadow-xs'
-                            : 'text-gray-600 hover:text-primary'
-                        }`}
-                      >
-                        Verify ({unverifiedProviders.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setProviderVerificationTab('verified')}
-                        className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
-                          providerVerificationTab === 'verified'
-                            ? 'bg-emerald-700 text-white shadow-xs'
-                            : 'text-gray-600 hover:text-primary'
-                        }`}
-                      >
-                        Verified ({verifiedProviders.length})
-                      </button>
+                    <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                      <div className="relative w-full sm:w-64">
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={providerSearch}
+                          onChange={(e) => setProviderSearch(e.target.value)}
+                          placeholder="Search name, category, email, city..."
+                          className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-[#E3EBE5] rounded-lg focus:outline-none focus:border-primary"
+                        />
+                        {providerSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setProviderSearch('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                            title="Clear search"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 bg-[#F1F6F2] p-1 rounded-lg border border-[#E3EBE5]">
+                        <button
+                          type="button"
+                          onClick={() => setProviderVerificationTab('verify')}
+                          className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                            providerVerificationTab === 'verify'
+                              ? 'bg-amber-600 text-white shadow-xs'
+                              : 'text-gray-600 hover:text-primary'
+                          }`}
+                        >
+                          Verify ({unverifiedProviders.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setProviderVerificationTab('verified')}
+                          className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                            providerVerificationTab === 'verified'
+                              ? 'bg-emerald-700 text-white shadow-xs'
+                              : 'text-gray-600 hover:text-primary'
+                          }`}
+                        >
+                          Verified ({verifiedProviders.length})
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -1465,9 +1510,11 @@ const SuperAdminDashboard = () => {
                         {displayedProviders.length === 0 ? (
                           <tr>
                             <td colSpan="8" className="p-8 text-center text-gray-500">
-                              {providerVerificationTab === 'verified'
-                                ? 'No verified service provider profiles found.'
-                                : 'No unverified service providers pending verification.'}
+                              {providerSearch.trim()
+                                ? `No service providers matching "${providerSearch.trim()}".`
+                                : providerVerificationTab === 'verified'
+                                  ? 'No verified service provider profiles found.'
+                                  : 'No unverified service providers pending verification.'}
                             </td>
                           </tr>
                         ) : (

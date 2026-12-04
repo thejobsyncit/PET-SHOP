@@ -106,11 +106,22 @@ const ProviderRelationsView = ({ crmToken }) => {
         : statusFilter === 'Suspended'
           ? isProviderSuspended(p)
           : !isProviderVerified(p) && !isProviderSuspended(p);
+    const q = search.trim().toLowerCase();
     const matchesSearch =
-      (p.name || '').toLowerCase().includes(search.toLowerCase()) ||
-      (p.serviceCategory || '').toLowerCase().includes(search.toLowerCase()) ||
-      (p.city || '').toLowerCase().includes(search.toLowerCase()) ||
-      (p.email || '').toLowerCase().includes(search.toLowerCase());
+      !q ||
+      [
+        p.name,
+        p.businessName,
+        p.serviceCategory,
+        p.service_category,
+        p.city,
+        p.email,
+        p.mobile,
+        p.phone,
+        p.govtProofNumber,
+      ]
+        .filter(Boolean)
+        .some(val => String(val).toLowerCase().includes(q));
     return matchesStatus && matchesSearch;
   });
 
@@ -185,15 +196,25 @@ const ProviderRelationsView = ({ crmToken }) => {
             ))}
           </div>
 
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-72">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search partner, clinic, category..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#8B5CF6]"
+              placeholder="Search name, category, email, phone, city..."
+              className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#8B5CF6]"
             />
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                title="Clear search"
+              >
+                <XCircle size={13} />
+              </button>
+            )}
           </div>
         </div>
 
