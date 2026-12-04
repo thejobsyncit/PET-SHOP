@@ -389,7 +389,7 @@ const ProductCard = ({ product }) => {
             </button>
 
             {/* Left Image Pane */}
-            <div className="w-full md:w-1/2 aspect-square bg-white border-r border-beige p-4 flex items-center justify-center">
+            <div className="w-full md:w-1/2 aspect-square overflow-hidden shrink-0 bg-white border-r border-beige p-4 flex items-center justify-center">
               <img 
                 src={product.images?.[0] || product.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800'} 
                 alt={product.name} 

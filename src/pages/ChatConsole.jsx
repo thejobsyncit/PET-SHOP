@@ -49,6 +49,25 @@ const saveStoredLocalMessages = (userId, contactId, listingId, messages) => {
   } catch (_) {}
 };
 
+const getRoomsStorageKey = (userId) => `joshpetshub_chat_rooms_${userId || 'usr'}`;
+
+const getStoredLocalRooms = (userId) => {
+  try {
+    const raw = localStorage.getItem(getRoomsStorageKey(userId));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+};
+
+const saveStoredLocalRooms = (userId, roomsList) => {
+  try {
+    if (!userId) return;
+    localStorage.setItem(getRoomsStorageKey(userId), JSON.stringify((roomsList || []).slice(0, 50)));
+  } catch (_) {}
+};
+
 // Helper to resolve listing details from id or fallback
 const resolvePetListing = (listingId, fallbackListing) => {
   if (fallbackListing && fallbackListing.title) return fallbackListing;
@@ -231,14 +250,31 @@ const ChatConsole = () => {
           id: recipientId,
           name: ownerName,
           email: location.state.ownerEmail || '',
-          listingTitle: listing.title || null
+          listingRef: listing.id || null,
+          listingId: listing.id || null,
+          listingTitle: listing.title || null,
+          listingImage: listing.image || null,
+          roomKey: listing.id ? `${recipientId}_${listing.id}` : recipientId,
+          lastMessageTime: new Date().toISOString()
         };
 
         setActiveContact(contact);
         setShowMobileChat(true);
 
+        const existingLocal = getStoredLocalRooms(currentUserId);
+        const filteredLocal = existingLocal.filter((r) => {
+          const rId = cleanContactId(r._id || r.id);
+          const rList = (r.listingRef || r.listingId || '').toString();
+          return !(rId === recipientId && rList === (listing.id || '').toString());
+        });
+        saveStoredLocalRooms(currentUserId, [contact, ...filteredLocal]);
+
         setRooms((prev) => {
-          const exists = prev.some((r) => cleanContactId(r._id || r.id) === recipientId);
+          const exists = prev.some((r) => {
+            const rId = cleanContactId(r._id || r.id);
+            const rList = (r.listingRef || r.listingId || '').toString();
+            return rId === recipientId && rList === (listing.id || '').toString();
+          });
           if (!exists) {
             return [contact, ...prev];
           }
@@ -269,71 +305,87 @@ const ChatConsole = () => {
 
   const loadRooms = async () => {
     setLoadingRooms(true);
+    const activeListingId = filterToProductOnly ? (listingContext?.id || initialListingId || listingParam || '').toString() : '';
+    const activeTitle = filterToProductOnly ? (listingContext?.title || location.state?.listingTitle || '').toString() : '';
+    const localRooms = getStoredLocalRooms(currentUserId);
+
+    const mergeRoomLists = (serverRooms = [], prevRooms = []) => {
+      const roomMap = new Map();
+
+      const addRoomIfAllowed = (room, preferExisting = false) => {
+        if (!room) return;
+        const rId = cleanContactId(room._id || room.id);
+        if (!rId) return;
+        const rListingId = (room.listingRef || room.listingId || '').toString();
+
+        if (activeListingId) {
+          const matchesId = rListingId && rListingId === activeListingId;
+          const matchesTitle = room.listingTitle && activeTitle && room.listingTitle.toLowerCase().trim() === activeTitle.toLowerCase().trim();
+          if (!matchesId && !matchesTitle) {
+            return;
+          }
+        }
+
+        const rKey = rListingId ? `${rId}_${rListingId}` : rId;
+        if (preferExisting && roomMap.has(rKey)) return;
+        const existing = roomMap.get(rKey);
+        roomMap.set(rKey, {
+          ...(existing || {}),
+          ...room,
+          _id: rId,
+          id: rId,
+          roomKey: rKey,
+          listingRef: rListingId || existing?.listingRef || null,
+          listingId: rListingId || existing?.listingId || null
+        });
+      };
+
+      // 1. Keep active contact first
+      if (activeContactRef.current) {
+        addRoomIfAllowed({
+          ...activeContactRef.current,
+          listingRef: activeContactRef.current.listingRef || activeContactRef.current.listingId || (filterToProductOnly ? activeListingId : null) || null,
+          listingId: activeContactRef.current.listingId || activeContactRef.current.listingRef || (filterToProductOnly ? activeListingId : null) || null,
+          listingTitle: activeContactRef.current.listingTitle || (filterToProductOnly ? activeTitle : null) || null
+        });
+      }
+
+      // 2. Add server rooms
+      serverRooms.forEach((r) => addRoomIfAllowed(r, false));
+
+      // 3. Add user's persisted local rooms (so all initiated chats always appear in All Chats)
+      localRooms.forEach((r) => addRoomIfAllowed(r, true));
+
+      // 4. Keep any remaining in-memory rooms matching filter
+      prevRooms.forEach((p) => addRoomIfAllowed(p, true));
+
+      return Array.from(roomMap.values());
+    };
+
     try {
-      const activeListingId = filterToProductOnly ? (listingContext?.id || initialListingId || listingParam || '').toString() : '';
-      const activeTitle = filterToProductOnly ? (listingContext?.title || location.state?.listingTitle || '').toString() : '';
       const endpoint = activeListingId ? `/chats/rooms?listing=${encodeURIComponent(activeListingId)}` : '/chats/rooms';
       const data = await apiRequest(endpoint);
       const serverRooms = data && data.success && Array.isArray(data.rooms) ? data.rooms : [];
 
       setRooms((prev) => {
-        const roomMap = new Map();
-
-        // 1. Keep active contact first
-        if (activeContactRef.current) {
-          const actId = cleanContactId(activeContactRef.current._id || activeContactRef.current.id);
-          const actKey = activeListingId ? `${actId}_${activeListingId}` : actId;
-          roomMap.set(actKey, { ...activeContactRef.current, _id: actId, id: actId });
+        const merged = mergeRoomLists(serverRooms, prev);
+        if (!filterToProductOnly && merged.length > 0) {
+          saveStoredLocalRooms(currentUserId, merged);
         }
-
-        // 2. Add server rooms (strictly isolating if product chat is active)
-        serverRooms.forEach((r) => {
-          const rId = cleanContactId(r._id || r.id);
-          const rListingId = (r.listingRef || r.listingId || '').toString();
-
-          if (activeListingId) {
-            const matchesId = rListingId && rListingId === activeListingId;
-            const matchesTitle = r.listingTitle && activeTitle && r.listingTitle.toLowerCase().trim() === activeTitle.toLowerCase().trim();
-            if (!matchesId && !matchesTitle) {
-              // Exclude rooms belonging to other products
-              return;
-            }
-          }
-
-          const rKey = activeListingId ? `${rId}_${activeListingId}` : (rListingId ? `${rId}_${rListingId}` : rId);
-          roomMap.set(rKey, { ...r, _id: rId, id: rId });
-        });
-
-        // 3. Keep previous client rooms only if they match the product filter
-        prev.forEach((p) => {
-          const pId = cleanContactId(p._id || p.id);
-          const pListingId = (p.listingRef || p.listingId || '').toString();
-
-          if (activeListingId) {
-            const matchesId = pListingId && pListingId === activeListingId;
-            const matchesTitle = p.listingTitle && activeTitle && p.listingTitle.toLowerCase().trim() === activeTitle.toLowerCase().trim();
-            if (!matchesId && !matchesTitle) {
-              return;
-            }
-          }
-
-          const pKey = activeListingId ? `${pId}_${activeListingId}` : (pListingId ? `${pId}_${pListingId}` : pId);
-          if (!roomMap.has(pKey)) roomMap.set(pKey, { ...p, _id: pId, id: pId });
-        });
-
-        return Array.from(roomMap.values());
+        return merged;
       });
 
-      // If no contact is currently selected and server provided rooms, pre-select first room
-      if (!activeContactRef.current && serverRooms.length > 0) {
-        setActiveContact(serverRooms[0]);
-        loadMessages(serverRooms[0]._id || serverRooms[0].id);
+      // If no contact is currently selected and server/local provided rooms, pre-select first room
+      if (!activeContactRef.current) {
+        const fallbackRooms = serverRooms.length > 0 ? serverRooms : localRooms;
+        if (fallbackRooms.length > 0) {
+          setActiveContact(fallbackRooms[0]);
+          loadMessages(fallbackRooms[0]._id || fallbackRooms[0].id, fallbackRooms[0].listingRef || fallbackRooms[0].listingId);
+        }
       }
     } catch (err) {
       console.warn('Could not load chat rooms from server:', err.message);
-      if (activeContactRef.current) {
-        setRooms([activeContactRef.current]);
-      }
+      setRooms((prev) => mergeRoomLists([], prev));
     } finally {
       setLoadingRooms(false);
     }
@@ -636,7 +688,10 @@ const ChatConsole = () => {
             ) : rooms.length > 0 ? (
               rooms.map((contact) => {
                 const contactId = (contact._id || contact.id || '').toString();
-                const isActive = (activeContact?._id || activeContact?.id || '').toString() === contactId;
+                const contactListing = (contact.listingRef || contact.listingId || '').toString();
+                const activeId = (activeContact?._id || activeContact?.id || '').toString();
+                const activeList = (activeContact?.listingRef || activeContact?.listingId || listingContext?.id || '').toString();
+                const isActive = activeId === contactId && (!contactListing || !activeList || contactListing === activeList);
 
                 return (
                   <button

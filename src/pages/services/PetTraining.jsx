@@ -39,7 +39,7 @@ import {
   saveTrainingSession,
   saveTrainingEnquiry
 } from '../../data/trainingData.js';
-import { INDIAN_STATES_CITIES } from '../../data/adoptionPetsData.js';
+import { INDIAN_STATES_CITIES, getCitiesForState } from '../../data/adoptionPetsData.js';
 import ServiceAccessLock, { isServicePathLockedForUser } from '../../components/ui/ServiceAccessLock.jsx';
 import ScrollReveal from '../../components/ui/ScrollReveal.jsx';
 import PetBreedDropdown from '../../components/ui/PetBreedDropdown.jsx';
@@ -78,7 +78,7 @@ const PetTraining = () => {
   const [selectedPetType, setSelectedPetType] = useState('All');
   const [selectedState, setSelectedState] = useState('All States');
   const [selectedCity, setSelectedCity] = useState('All Cities');
-  const [availableCities, setAvailableCities] = useState(['All Cities']);
+  const [availableCities, setAvailableCities] = useState(() => getCitiesForState('All States'));
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [forceFreeOnly, setForceFreeOnly] = useState(false);
   const [priceRange, setPriceRange] = useState('all');
@@ -159,13 +159,8 @@ const PetTraining = () => {
   const handleStateChange = (e) => {
     const newState = e.target.value;
     setSelectedState(newState);
-    if (newState === 'All States' || !INDIAN_STATES_CITIES[newState]) {
-      setAvailableCities(['All Cities']);
-      setSelectedCity('All Cities');
-    } else {
-      setAvailableCities(['All Cities', ...INDIAN_STATES_CITIES[newState]]);
-      setSelectedCity('All Cities');
-    }
+    setAvailableCities(getCitiesForState(newState));
+    setSelectedCity('All Cities');
   };
 
   // Reset Filters
@@ -175,7 +170,7 @@ const PetTraining = () => {
     setSelectedPetType('All');
     setSelectedState('All States');
     setSelectedCity('All Cities');
-    setAvailableCities(['All Cities']);
+    setAvailableCities(getCitiesForState('All States'));
     setVerifiedOnly(false);
     setForceFreeOnly(false);
     setPriceRange('all');
@@ -571,7 +566,7 @@ const PetTraining = () => {
                     className="w-full bg-slate-50 border border-gray-200 text-xs font-semibold rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-[#1D3B2E]"
                   >
                     <option value="All States">All States</option>
-                    {Object.keys(INDIAN_STATES_CITIES).map((st) => (
+                    {Object.keys(INDIAN_STATES_CITIES).filter((st) => st !== 'All States').map((st) => (
                       <option key={st} value={st}>{st}</option>
                     ))}
                   </select>

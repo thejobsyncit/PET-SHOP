@@ -16,7 +16,7 @@ import {
   getStoredWalkingProviders, 
   saveWalkingBooking 
 } from '../../data/walkingData.js';
-import { INDIAN_STATES_CITIES } from '../../data/adoptionPetsData.js';
+import { INDIAN_STATES_CITIES, getCitiesForState } from '../../data/adoptionPetsData.js';
 import ServiceAccessLock, { isServicePathLockedForUser } from '../../components/ui/ServiceAccessLock.jsx';
 
 import ScrollReveal from '../../components/ui/ScrollReveal.jsx';
@@ -169,11 +169,7 @@ const WalkingServices = () => {
 
   // Update available cities when state changes
   const availableCities = useMemo(() => {
-    if (selectedState === 'All States' || !INDIAN_STATES_CITIES[selectedState]) {
-      return ['All Cities'];
-    }
-    const rawCities = INDIAN_STATES_CITIES[selectedState] || [];
-    return Array.from(new Set(['All Cities', ...rawCities]));
+    return getCitiesForState(selectedState);
   }, [selectedState]);
 
   // Handle State selection change

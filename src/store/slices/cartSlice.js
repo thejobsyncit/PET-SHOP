@@ -99,17 +99,12 @@ export const getLocalCart = (customKey, userObj) => {
       return [];
     }
 
-    // 0. Check passed userObj or stored user cart property
-    if (user && Array.isArray(user.cart) && user.cart.length > 0) {
-      return user.cart;
-    }
-
-    // 1. Direct scoped key
+    // 1. Direct scoped key (authoritative local state when present, even if empty)
     const raw = localStorage.getItem(`joshpetshub_cart_${userKey}`);
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      if (parsed && Array.isArray(parsed.cart) && parsed.cart.length > 0) return parsed.cart;
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.cart)) return parsed.cart;
     }
 
     // 2. Check by email if userKey was an ID
@@ -117,9 +112,9 @@ export const getLocalCart = (customKey, userObj) => {
       const emailKey = user.email.trim().toLowerCase();
       if (emailKey !== userKey) {
         const emailRaw = localStorage.getItem(`joshpetshub_cart_${emailKey}`);
-        if (emailRaw) {
+        if (emailRaw !== null) {
           const parsed = JSON.parse(emailRaw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       }
     }
@@ -129,11 +124,16 @@ export const getLocalCart = (customKey, userObj) => {
       const idKey = String(user._id || user.id).trim().toLowerCase();
       if (idKey !== userKey) {
         const idRaw = localStorage.getItem(`joshpetshub_cart_${idKey}`);
-        if (idRaw) {
+        if (idRaw !== null) {
           const parsed = JSON.parse(idRaw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       }
+    }
+
+    // 4. Fallback to passed userObj or stored user cart property
+    if (user && Array.isArray(user.cart) && user.cart.length > 0) {
+      return user.cart;
     }
 
     // 4. Check joshpetshub_registered_users
@@ -178,6 +178,13 @@ export const saveLocalCart = (cart, customKey) => {
         if (idKey !== userKey) {
           localStorage.setItem(`joshpetshub_cart_${idKey}`, JSON.stringify(safeCart));
         }
+      }
+
+      // Keep joshpetshub_user.cart synchronized so stale login data never overrides merged cart
+      if (user) {
+        try {
+          localStorage.setItem('joshpetshub_user', JSON.stringify({ ...user, cart: safeCart }));
+        } catch (_) {}
       }
 
       // Also persist to joshpetshub_registered_users
@@ -249,14 +256,41 @@ export const calculateTotals = (items, appliedCoupon = null) => {
 export const fetchCart = createAsyncThunk('cart/fetchCart', async (_, thunkAPI) => {
   const token = localStorage.getItem('joshpetshub_token');
   const hasToken = token && token !== 'undefined' && token !== 'null';
-  const userKey = getActiveUserKey();
+  const state = thunkAPI.getState();
+  const authUser = state.auth?.user || getActiveUserObj();
+  const isAuth = Boolean(state.auth?.isAuthenticated || authUser);
+  const userKey = authUser
+    ? String(authUser._id || authUser.id || authUser.email || '').trim().toLowerCase() || 'guest'
+    : getActiveUserKey();
+  const currentStoreItems = Array.isArray(state.cart?.items) ? state.cart.items : [];
 
   // If not authenticated or guest session, strictly load guest cart
-  if (!hasToken || userKey === 'guest') {
-    return { cart: getLocalCart('guest') };
+  if (!isAuth || userKey === 'guest') {
+    const guestCart = getLocalCart('guest');
+    return { cart: guestCart.length > 0 ? guestCart : currentStoreItems };
   }
 
-  const localCart = getLocalCart(userKey);
+  const localRaw = getLocalCart(userKey, authUser);
+  const baseMap = new Map();
+  [...currentStoreItems, ...localRaw].forEach((item) => {
+    const id = getCartItemIdStr(item);
+    if (!id) return;
+    const existing = baseMap.get(id);
+    if (!existing) {
+      baseMap.set(id, { ...item });
+    } else {
+      baseMap.set(id, {
+        ...existing,
+        quantity: Math.max(Number(existing.quantity) || 1, Number(item.quantity) || 1)
+      });
+    }
+  });
+  const localCart = Array.from(baseMap.values());
+
+  if (!hasToken) {
+    saveLocalCart(localCart, userKey);
+    return { cart: localCart };
+  }
 
   try {
     const data = await apiRequest('/cart');
@@ -621,40 +655,29 @@ const cartSlice = createSlice({
       const serverCart = Array.isArray(u?.cart) ? u.cart : [];
       const userCart = getLocalCart(key, u);
       const guestCart = getLocalCart('guest');
+      const inMemoryCart = Array.isArray(state.items) ? state.items : [];
 
       const map = new Map();
-      serverCart.forEach(i => {
-        const id = getCartItemIdStr(i);
-        if (id) map.set(id, i);
-      });
-      userCart.forEach(i => {
-        const id = getCartItemIdStr(i);
-        if (id) {
-          if (!map.has(id)) {
-            map.set(id, { ...i });
-          } else {
-            const existing = map.get(id);
-            map.set(id, {
-              ...existing,
-              quantity: Math.max(Number(existing.quantity) || 1, Number(i.quantity) || 1)
-            });
+      const mergeIntoMap = (arr) => {
+        arr.forEach(i => {
+          const id = getCartItemIdStr(i);
+          if (id) {
+            if (!map.has(id)) {
+              map.set(id, { ...i });
+            } else {
+              const existing = map.get(id);
+              map.set(id, {
+                ...existing,
+                quantity: Math.max(Number(existing.quantity) || 1, Number(i.quantity) || 1)
+              });
+            }
           }
-        }
-      });
-      guestCart.forEach(i => {
-        const id = getCartItemIdStr(i);
-        if (id) {
-          if (!map.has(id)) {
-            map.set(id, { ...i });
-          } else {
-            const existing = map.get(id);
-            map.set(id, {
-              ...existing,
-              quantity: Math.max(Number(existing.quantity) || 1, Number(i.quantity) || 1)
-            });
-          }
-        }
-      });
+        });
+      };
+      mergeIntoMap(serverCart);
+      mergeIntoMap(userCart);
+      mergeIntoMap(guestCart);
+      mergeIntoMap(inMemoryCart);
 
       const merged = Array.from(map.values());
       if (key !== 'guest') {

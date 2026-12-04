@@ -660,9 +660,14 @@ export const addToCart = async (req, res) => {
     }
 
     const cleanProductId = String(targetId).trim();
+    const isProduct = clientProduct?.itemType === 'product';
     const isPet = Boolean(
-      clientProduct?.isPet || clientProduct?.petType || clientProduct?.breed ||
-      clientProduct?.itemType === 'pet' || clientProduct?.itemType === 'adoption'
+      !isProduct && (
+        clientProduct?.isPet === true ||
+        clientProduct?.itemType === 'pet' ||
+        clientProduct?.itemType === 'adoption' ||
+        Boolean(clientProduct?.breed)
+      )
     );
     const parsedQty = isPet ? 1 : Math.max(1, parseInt(quantity, 10) || 1);
 
@@ -760,7 +765,15 @@ export const updateCartQuantity = async (req, res) => {
     if (itemIndex > -1) {
       const item = cart[itemIndex];
       let availableStock = 999;
-      const isPet = Boolean(item.product?.isPet || item.product?.breed || item.product?.petType);
+      const isProduct = item.product?.itemType === 'product';
+      const isPet = Boolean(
+        !isProduct && (
+          item.product?.isPet === true ||
+          item.product?.itemType === 'pet' ||
+          item.product?.itemType === 'adoption' ||
+          Boolean(item.product?.breed)
+        )
+      );
       if (isPet) {
         availableStock = 1;
       } else if (typeof item.product === 'object' && item.product.stock !== undefined) {

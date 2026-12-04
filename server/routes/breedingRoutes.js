@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { supabase } from '../config/supabase.js';
+import { optionalAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 const __filename = fileURLToPath(import.meta.url);
@@ -126,8 +127,22 @@ router.put('/:id/verify', async (req, res) => {
 });
 
 // POST /api/breeding
-router.post('/', async (req, res) => {
+router.post('/', optionalAuth, async (req, res) => {
   try {
+    if (req.user && req.user.role === 'SERVICE_PROVIDER') {
+      const isVerified = Boolean(
+        req.user.verificationStatus === 'Verified' ||
+        req.user.verification_status === 'Verified' ||
+        req.user.isVerified === true
+      );
+      if (!isVerified) {
+        return res.status(403).json({
+          success: false,
+          code: 'PROVIDER_NOT_VERIFIED',
+          message: 'Account Verification Pending: SuperAdmin approval is required before posting breeding profiles.'
+        });
+      }
+    }
     const newId = 'STUD-' + Date.now().toString().slice(-5);
     const newStud = {
       id: newId,

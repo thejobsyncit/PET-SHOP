@@ -1,26 +1,5 @@
 [
   {
-    "id": "crm_usr_admin_01",
-    "authUserId": "auth_usr_admin_01",
-    "employeeCode": "EMP-OPS-001",
-    "fullName": "Pooja Sharma",
-    "name": "Pooja Sharma",
-    "email": "admin.crm@joshpetshub.com",
-    "password": "CrmAdmin@123",
-    "phone": "+91 98765 43210",
-    "departmentId": "dept_operations",
-    "department": "Operations & Administration",
-    "designationId": "desig_ops_head",
-    "designationName": "CRM Admin / Operations Head",
-    "roleId": "crm_role_admin",
-    "roleName": "CRM Admin / Operations Head",
-    "reportingManagerId": null,
-    "employmentStatus": "Active",
-    "isActive": true,
-    "lastLogin": "2026-11-20T12:00:00.000Z",
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
     "id": "crm_usr_admin_02",
     "authUserId": "auth_usr_admin_02",
     "employeeCode": "EMP-OPS-002",

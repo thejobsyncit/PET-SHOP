@@ -167,7 +167,7 @@ const Home = () => {
                 onClick={() => navigate(cat.path)}
                 className="card-premium group relative flex flex-col justify-between h-[360px] cursor-pointer bg-white"
               >
-                <div className="relative h-2/3 overflow-hidden border-b border-beige">
+                <div className="relative h-2/3 shrink-0 overflow-hidden border-b border-beige">
                   <img 
                     src={cat.img} 
                     alt={cat.title} 

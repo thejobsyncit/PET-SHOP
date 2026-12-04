@@ -7,11 +7,17 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-anchor: none;
   }
   
   body {
     @apply bg-sand text-charcoal font-sans antialiased pb-20 lg:pb-0;
     letter-spacing: 0.015em;
+    overflow-anchor: none;
+  }
+
+  #root, main, aside {
+    overflow-anchor: none;
   }
 
   h1, h2, h3, h4, h5, h6 {

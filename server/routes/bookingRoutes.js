@@ -89,11 +89,10 @@ router.get('/my', async (req, res) => {
       }
     }
 
-    if (queryEmail || (queryUserId && queryUserId !== 'usr-custom') || queryMobile) {
+    if (queryEmail || (queryUserId && queryUserId !== 'usr-custom')) {
       const filtered = allBookings.filter(b => {
         const bEmail = (b.userEmail || b.ownerEmail || b.customerEmail || b.email || b.user?.email || b.pet_details?.userEmail || '').toLowerCase().trim();
         const bUserId = String(b.userId || b.customerId || b.user_id || (typeof b.user === 'string' ? b.user : b.user?._id || b.user?.id) || '').trim();
-        const bPhone = (b.userPhone || b.customerPhone || b.ownerPhone || b.mobile || b.phone || b.pet_details?.userPhone || '').replace(/\D/g, '').slice(-10);
 
         // Strict isolation: if both records have an email and they differ, they can NEVER match
         if (queryEmail && bEmail && queryEmail !== bEmail) return false;
@@ -107,11 +106,6 @@ router.get('/my', async (req, res) => {
         // Match 2: Email
         if (queryEmail && bEmail && bEmail === queryEmail) return true;
 
-        // Match 3: Phone fallback (strictly ignored for common dummy/placeholder numbers like 9876543210)
-        const isGenericPhone = !bPhone || bPhone === '9876543210' || bPhone === '9000000000' || bPhone === '9000000001' || bPhone === '9000000002';
-        if (!isGenericPhone && queryMobile && queryMobile.length >= 10 && bPhone && (bPhone === queryMobile || bPhone.endsWith(queryMobile) || queryMobile.endsWith(bPhone))) {
-          return true;
-        }
         return false;
       });
       return res.json({ success: true, bookings: filtered, data: filtered });

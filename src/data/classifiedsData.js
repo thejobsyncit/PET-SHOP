@@ -280,17 +280,13 @@ export const getStoredPetOrders = (currentUser) => {
     const isMatch = (o) => {
       if (!o) return false;
       const oId = String(o.userId || o.user_id || o.user?._id || o.user?.id || (typeof o.user === 'string' ? o.user : '') || '').trim();
-      if (cId && oId && oId === cId) return true;
-
       const oEmail = (o.userEmail || o.buyerEmail || o.customerEmail || o.email || o.customer?.email || o.user?.email || '').toLowerCase().trim();
-      if (cEmail && oEmail && oEmail === cEmail) return true;
 
-      const oPhone = (o.userPhone || o.buyerPhone || o.customerPhone || o.phone || o.mobile || o.customer?.phone)
-        ? String(o.userPhone || o.buyerPhone || o.customerPhone || o.phone || o.mobile || o.customer?.phone).replace(/\D/g, '').slice(-10)
-        : '';
-      if (cPhone && cPhone.length >= 10 && oPhone && (oPhone === cPhone || oPhone.endsWith(cPhone) || cPhone.endsWith(oPhone))) {
-        return true;
-      }
+      if (cEmail && oEmail && cEmail !== oEmail) return false;
+      if (cId && cId !== 'usr-custom' && oId && oId !== 'usr-custom' && cId !== oId) return false;
+
+      if (cId && oId && oId !== 'usr-custom' && oId === cId) return true;
+      if (cEmail && oEmail && oEmail === cEmail) return true;
       return false;
     };
 

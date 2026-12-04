@@ -107,7 +107,19 @@ const SuperAdminPlatformWalletView = () => {
     }
   };
 
-  const handleDownloadReport = () => {
+  const triggerCsvDownload = (csvContent, filename) => {
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleDownloadReport = async () => {
     try {
       if (activeSubTab === 'ledger') {
         const ledgerItems = platformWallet?.recentLedger || [];
@@ -129,17 +141,55 @@ const SuperAdminPlatformWalletView = () => {
           tx.timestamp ? new Date(tx.timestamp).toLocaleString('en-IN') : 'Recent'
         ]);
         const csvContent = [headers.join(','), ...rows.map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))].join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.setAttribute('href', url);
-        link.setAttribute('download', `platform_transaction_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        triggerCsvDownload(csvContent, `platform_transaction_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
         toast.success('Downloading Central Platform Transaction Ledger (CSV)...');
       } else {
-        window.open('http://localhost:5001/api/wallet-payouts/admin/export-payouts-csv', '_blank');
+        const payoutsToExport = filteredPayouts.length > 0 ? filteredPayouts : adminPayouts;
+        const token = localStorage.getItem('joshpetshub_token') || localStorage.getItem('joshpetshub_crm_token');
+        const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+
+        // Try authenticated backend CSV export first
+        if (token) {
+          try {
+            const resp = await fetch(`${apiBase}/wallet-payouts/admin/export-payouts-csv`, {
+              headers: { Authorization: `Bearer ${token}` },
+              credentials: 'include'
+            });
+            if (resp.ok) {
+              const csvText = await resp.text();
+              if (csvText && !csvText.trim().startsWith('{')) {
+                triggerCsvDownload(csvText, `payout_report_${new Date().toISOString().slice(0, 10)}.csv`);
+                toast.success('Downloading Payouts Report (CSV)...');
+                return;
+              }
+            }
+          } catch (_) {
+            // Fallback to client-side CSV generation below
+          }
+        }
+
+        if (payoutsToExport.length === 0) {
+          toast.error('No payout requests available to export.');
+          return;
+        }
+
+        const headers = ['Payout ID', 'Provider Name', 'Service Category', 'Amount (INR)', 'Status', 'Bank / UPI', 'Account / Handle', 'IFSC', 'Requested Date', 'Processed Date', 'Transfer Reference', 'Admin Notes'];
+        const rows = payoutsToExport.map(p => [
+          p.id || '',
+          p.providerName || '',
+          p.serviceCategory || '',
+          p.amount || 0,
+          p.status || '',
+          p.bankDetails?.bankName || p.method || '',
+          p.bankDetails?.accountNumberMasked || p.upiId || '',
+          p.bankDetails?.ifsc || '',
+          p.requestedAt ? new Date(p.requestedAt).toLocaleString('en-IN') : '',
+          p.processedAt ? new Date(p.processedAt).toLocaleString('en-IN') : '',
+          p.transferReference || '',
+          p.adminNotes || ''
+        ]);
+        const csvContent = [headers.join(','), ...rows.map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))].join('\n');
+        triggerCsvDownload(csvContent, `payout_report_${new Date().toISOString().slice(0, 10)}.csv`);
         toast.success('Downloading Payouts Report (CSV)...');
       }
     } catch (_) {

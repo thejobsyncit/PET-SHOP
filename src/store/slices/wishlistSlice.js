@@ -52,16 +52,11 @@ export const getInitialWishlist = (customKey, userObj) => {
       return [];
     }
 
-    // 0. Check passed userObj or stored user wishlist property
-    if (user && Array.isArray(user.wishlist) && user.wishlist.length > 0) {
-      return user.wishlist;
-    }
-
-    // 1. Direct scoped key
+    // 1. Direct scoped key (authoritative local state when present, even if empty)
     const raw = localStorage.getItem(`joshpetshub_wishlist_${userKey}`);
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
 
     // 2. Check by email if userKey was an ID
@@ -69,9 +64,9 @@ export const getInitialWishlist = (customKey, userObj) => {
       const emailKey = user.email.trim().toLowerCase();
       if (emailKey !== userKey) {
         const emailRaw = localStorage.getItem(`joshpetshub_wishlist_${emailKey}`);
-        if (emailRaw) {
+        if (emailRaw !== null) {
           const parsed = JSON.parse(emailRaw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       }
     }
@@ -81,11 +76,16 @@ export const getInitialWishlist = (customKey, userObj) => {
       const idKey = String(user._id || user.id).trim().toLowerCase();
       if (idKey !== userKey) {
         const idRaw = localStorage.getItem(`joshpetshub_wishlist_${idKey}`);
-        if (idRaw) {
+        if (idRaw !== null) {
           const parsed = JSON.parse(idRaw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       }
+    }
+
+    // 4. Fallback to passed userObj / stored user wishlist property
+    if (user && Array.isArray(user.wishlist) && user.wishlist.length > 0) {
+      return user.wishlist;
     }
 
     // 4. Check joshpetshub_registered_users
@@ -131,6 +131,13 @@ export const saveLocalWishlist = (items, customKey) => {
         if (idKey !== userKey) {
           localStorage.setItem(`joshpetshub_wishlist_${idKey}`, JSON.stringify(itemsArr));
         }
+      }
+
+      // Keep joshpetshub_user.wishlist synchronized so stale profile data never overrides
+      if (user) {
+        try {
+          localStorage.setItem('joshpetshub_user', JSON.stringify({ ...user, wishlist: itemsArr }));
+        } catch (_) {}
       }
 
       // Also persist to joshpetshub_registered_users
@@ -205,19 +212,40 @@ export const normalizeWishlistProduct = (p) => {
 export const fetchWishlist = createAsyncThunk('wishlist/fetchWishlist', async (_, thunkAPI) => {
   const token = localStorage.getItem('joshpetshub_token');
   const hasToken = token && token !== 'undefined' && token !== 'null';
-  const userKey = getActiveWishlistUserKey();
+  const state = thunkAPI.getState();
+  const authUser = state.auth?.user || getActiveUserObj();
+  const isAuth = Boolean(state.auth?.isAuthenticated || authUser);
+  const userKey = authUser
+    ? String(authUser._id || authUser.id || authUser.email || '').trim().toLowerCase() || 'guest'
+    : getActiveWishlistUserKey();
+  const currentStoreItems = Array.isArray(state.wishlist?.items) ? state.wishlist.items : [];
 
-  if (!hasToken || userKey === 'guest') {
-    return { wishlist: getInitialWishlist('guest') };
+  if (!isAuth || userKey === 'guest') {
+    const guestItems = getInitialWishlist('guest');
+    return { wishlist: guestItems.map(normalizeWishlistProduct).filter(Boolean) };
   }
 
-  const localItems = getInitialWishlist(userKey);
+  const localRaw = getInitialWishlist(userKey, authUser);
+  const baseMap = new Map();
+  currentStoreItems.forEach((item) => {
+    const id = getWishlistItemIdStr(item);
+    if (id) baseMap.set(id, item);
+  });
+  localRaw.forEach((item) => {
+    const id = getWishlistItemIdStr(item);
+    if (id) baseMap.set(id, item);
+  });
+  const localItems = Array.from(baseMap.values()).map(normalizeWishlistProduct).filter(Boolean);
+
+  if (!hasToken) {
+    saveLocalWishlist(localItems, userKey);
+    return { wishlist: localItems };
+  }
 
   try {
-    // Authenticated user: server is authoritative, but local items must be preserved
+    // Authenticated user: merge server & local items so neither is lost
     const data = await apiRequest('/wishlist');
     if (data && Array.isArray(data.wishlist)) {
-      // If server returned empty, but local has items: retain local items and sync them to server
       if (data.wishlist.length === 0 && localItems.length > 0) {
         apiRequest('/wishlist/sync', {
           method: 'POST',
@@ -227,7 +255,6 @@ export const fetchWishlist = createAsyncThunk('wishlist/fetchWishlist', async (_
         return { wishlist: localItems };
       }
 
-      // Merge server items and local items (so no pet attributes or items are lost)
       const mergedMap = new Map();
       localItems.forEach(item => {
         const id = getWishlistItemIdStr(item);
@@ -237,15 +264,14 @@ export const fetchWishlist = createAsyncThunk('wishlist/fetchWishlist', async (_
         const id = getWishlistItemIdStr(item);
         if (id) {
           const existing = mergedMap.get(id);
-          // If local existing item has richer details (e.g. pet details or custom image), keep existing; else server item
           if (existing && (!item.images || item.images.length === 0 || item.name === 'Product')) {
             mergedMap.set(id, existing);
           } else {
-            mergedMap.set(id, item);
+            mergedMap.set(id, normalizeWishlistProduct(item) || item);
           }
         }
       });
-      const merged = Array.from(mergedMap.values());
+      const merged = Array.from(mergedMap.values()).map(normalizeWishlistProduct).filter(Boolean);
       saveLocalWishlist(merged, userKey);
       return { wishlist: merged };
     }
@@ -260,8 +286,11 @@ export const toggleWishlistAPI = createAsyncThunk('wishlist/toggle', async (payl
   const explicitAction = (payload && typeof payload === 'object' && payload.action) ? payload.action : null; // 'add' | 'remove' | null
 
   const normProduct = normalizeWishlistProduct(product);
-  const userKey = getActiveWishlistUserKey();
   const state = thunkAPI.getState();
+  const authUser = state.auth?.user || getActiveUserObj();
+  const userKey = authUser
+    ? String(authUser._id || authUser.id || authUser.email || '').trim().toLowerCase() || 'guest'
+    : getActiveWishlistUserKey();
   const currentStoreItems = state.wishlist?.items || [];
 
   if (!normProduct) return { wishlist: currentStoreItems };
@@ -300,8 +329,9 @@ export const toggleWishlistAPI = createAsyncThunk('wishlist/toggle', async (payl
     });
 
     if (data && Array.isArray(data.wishlist)) {
-      saveLocalWishlist(data.wishlist, userKey);
-      return data;
+      const normalized = data.wishlist.map(normalizeWishlistProduct).filter(Boolean);
+      saveLocalWishlist(normalized, userKey);
+      return { ...data, wishlist: normalized };
     }
 
     const updated = toggleInLocal();
@@ -362,17 +392,10 @@ const wishlistSlice = createSlice({
       const serverWishlist = Array.isArray(u?.wishlist) ? u.wishlist : [];
       const userWishlist = getInitialWishlist(key, u);
       const guestWishlist = getInitialWishlist('guest');
+      const inMemoryWishlist = Array.isArray(state.items) ? state.items : [];
 
       const map = new Map();
-      serverWishlist.forEach(i => {
-        const id = getWishlistItemIdStr(i);
-        if (id) map.set(id, i);
-      });
-      userWishlist.forEach(i => {
-        const id = getWishlistItemIdStr(i);
-        if (id && !map.has(id)) map.set(id, i);
-      });
-      guestWishlist.forEach(i => {
+      [...serverWishlist, ...userWishlist, ...guestWishlist, ...inMemoryWishlist].forEach(i => {
         const id = getWishlistItemIdStr(i);
         if (id && !map.has(id)) map.set(id, i);
       });

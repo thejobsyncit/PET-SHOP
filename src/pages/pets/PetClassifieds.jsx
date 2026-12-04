@@ -540,8 +540,8 @@ const PetClassifieds = () => {
 
             return (
               <div 
-                key={l._id} 
-                onClick={() => navigate(`/pets/${l._id}`)}
+                key={petId} 
+                onClick={() => navigate(`/pets/${petId}`, { state: { listing: l } })}
                 className="card-premium bg-white flex flex-col justify-between h-full border border-beige shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer group hover:-translate-y-1 relative"
               >
                 <div>

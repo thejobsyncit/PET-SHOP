@@ -1,0 +1,20 @@
+[
+  {
+    "id": "lv_1795862840875_uj5n",
+    "staffId": "crm_usr_support_sub_01",
+    "name": "Neha Bhatt",
+    "email": "support.exec@joshpetshub.com",
+    "roleName": "Customer Support Executive",
+    "department": "Customer Support",
+    "leaveType": "Casual Leave",
+    "startDate": "2026-11-28",
+    "endDate": "2026-11-28",
+    "totalDays": 1,
+    "reason": "Family function leave test",
+    "status": "Approved",
+    "appliedOn": "2026-11-28T10:47:20.875Z",
+    "reviewedBy": "Super Administrator",
+    "reviewedByRole": "Super Administrator",
+    "reviewedAt": "2026-11-28T10:47:29.581Z"
+  }
+]

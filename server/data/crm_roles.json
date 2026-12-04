@@ -685,27 +685,6 @@
     "createdAt": "2026-11-17T06:00:00.000Z"
   },
   {
-    "id": "desig_support_team_lead",
-    "name": "Customer Support Team Lead",
-    "slug": "customer_support_team_lead",
-    "description": "Leads support operations, distributes tasks pushed by Customer Support Manager, delegates to executive team, reviews status updates, and handles escalations.",
-    "department": "Customer Support",
-    "color": "#0284C7",
-    "is_system": false,
-    "permissions": {
-      "view_tickets": true,
-      "manage_tickets": true,
-      "view_customers": true,
-      "manage_customers": true,
-      "manage_tasks": true,
-      "delegate_tasks": true,
-      "view_leads": true
-    },
-    "created_at": "2026-11-21T03:19:20.912Z",
-    "updated_at": "2026-11-21T03:19:20.913Z",
-    "isSystem": false
-  },
-  {
     "id": "desig_cust_support_exec",
     "name": "Customer Support Executive",
     "slug": "customer_support_executive",

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
@@ -21,21 +21,62 @@ import {
   applyCouponCode, 
   removeCoupon,
   fetchCart,
+  calculateTotals,
   getCartItemIdStr
 } from '../../store/slices/cartSlice.js';
+import { fetchProducts } from '../../store/slices/productSlice.js';
 import toast from 'react-hot-toast';
 
 const Cart = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { items, pricing, appliedCoupon, loading } = useSelector((state) => state.cart);
+  const { items, appliedCoupon, loading } = useSelector((state) => state.cart);
+  const { products } = useSelector((state) => state.product);
   const { isAuthenticated } = useSelector((state) => state.auth);
   const [couponCode, setCouponCode] = useState('');
   const [couponMessage, setCouponMessage] = useState('');
 
   useEffect(() => {
     dispatch(fetchCart());
+    dispatch(fetchProducts());
   }, [dispatch]);
+
+  const getItemIsPet = (item) => {
+    const p = item?.product;
+    if (!p) return false;
+    if (p.itemType === 'product') return false;
+    return Boolean(p.isPet === true || p.itemType === 'pet' || p.itemType === 'adoption' || Boolean(p.breed));
+  };
+
+  const getItemStock = (item) => {
+    const p = item?.product;
+    if (!p) return 0;
+    if (getItemIsPet(item)) {
+      const st = String(p.status || '').toLowerCase();
+      return st === 'sold out' || st === 'adopted' || p.isSoldOut ? 0 : 1;
+    }
+    const idStr = String(p._id || p.id || '');
+    const liveMatch = (products || []).find((lp) => String(lp._id || lp.id || '') === idStr);
+    const rawStock = liveMatch && liveMatch.stock !== undefined && liveMatch.stock !== null
+      ? liveMatch.stock
+      : p.stock;
+    if (typeof rawStock === 'number') return Math.max(0, rawStock);
+    if (rawStock !== undefined && rawStock !== null && !isNaN(Number(rawStock))) {
+      return Math.max(0, Number(rawStock));
+    }
+    return 999;
+  };
+
+  const isItemSoldOut = (item) => {
+    const p = item?.product;
+    if (!p) return true;
+    const st = String(p.status || '').toLowerCase();
+    return getItemStock(item) <= 0 || Boolean(p.isSoldOut) || st === 'sold out' || st === 'adopted';
+  };
+
+  const availableItems = useMemo(() => (items || []).filter((it) => !isItemSoldOut(it)), [items, products]);
+  const soldOutItems = useMemo(() => (items || []).filter((it) => isItemSoldOut(it)), [items, products]);
+  const pricing = useMemo(() => calculateTotals(availableItems, appliedCoupon), [availableItems, appliedCoupon]);
 
   const handleQuantityChange = (productId, currentQty, delta, maxStock = 999) => {
     const effectiveStock = typeof maxStock === 'number' && maxStock > 0 ? maxStock : 999;
@@ -50,6 +91,8 @@ const Cart = () => {
     }
     if (newQty >= 1) {
       dispatch(updateCartQuantityAPI({ productId, quantity: Math.min(effectiveStock, newQty) }));
+    } else {
+      handleRemove(productId);
     }
   };
 
@@ -72,21 +115,24 @@ const Cart = () => {
     }
   };
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     if (!items || items.length === 0) {
       toast.error('Your cart is empty.');
       return;
     }
 
-    const overstockItem = items.find(item => {
-      const stock = typeof item.product?.stock === 'number' 
-        ? item.product.stock 
-        : (item.product?.stock !== undefined && !isNaN(Number(item.product.stock)) ? Number(item.product.stock) : 999);
+    if (availableItems.length === 0) {
+      toast.error('All items in your cart are currently sold out.');
+      return;
+    }
+
+    const overstockItem = availableItems.find(item => {
+      const stock = getItemStock(item);
       return item.quantity > stock;
     });
 
     if (overstockItem) {
-      const available = typeof overstockItem.product?.stock === 'number' ? overstockItem.product.stock : 0;
+      const available = getItemStock(overstockItem);
       toast.error(`"${overstockItem.product?.name || 'Item'}" quantity (${overstockItem.quantity}) exceeds available stock (${available}). Please adjust quantity before checkout.`);
       return;
     }
@@ -98,6 +144,13 @@ const Cart = () => {
         })
       );
       return;
+    }
+
+    if (soldOutItems.length > 0) {
+      await Promise.all(
+        soldOutItems.map((it) => dispatch(removeFromCartAPI(getCartItemIdStr(it))))
+      );
+      toast('Sold-out items were removed from your cart.', { icon: 'ℹ️' });
     }
 
     try {
@@ -207,17 +260,9 @@ const Cart = () => {
               <div className="bg-white border border-beige rounded-2xl shadow-xs divide-y divide-gray-100 overflow-hidden">
                 {items.map((item) => {
                   const pId = getCartItemIdStr(item);
-                  const isPet = Boolean(
-                    item.product?.isPet || item.product?.petType || item.product?.breed || 
-                    item.product?.itemType === 'pet' || item.product?.itemType === 'adoption'
-                  );
-                  const pStock = isPet 
-                    ? 1 
-                    : (typeof item.product?.stock === 'number'
-                        ? Math.max(0, item.product.stock)
-                        : (item.product?.stock !== undefined && item.product?.stock !== null && !isNaN(Number(item.product.stock))
-                            ? Math.max(0, Number(item.product.stock))
-                            : 999));
+                  const isPet = getItemIsPet(item);
+                  const pStock = getItemStock(item);
+                  const soldOut = isItemSoldOut(item);
                   const originalPrice = Number(item.product?.price ?? item.product?.fee ?? 0) || 0;
                   const productPrice = item.product?.discountPrice !== null && item.product?.discountPrice !== undefined
                     ? Number(item.product.discountPrice)
@@ -230,13 +275,13 @@ const Cart = () => {
                   return (
                     <div 
                       key={pId} 
-                      className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition hover:bg-gray-50/60"
+                      className={`p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition ${soldOut ? 'bg-rose-50/40 opacity-80' : 'hover:bg-gray-50/60'}`}
                     >
                       {/* Product Thumbnail & Details */}
                       <div className="flex items-start gap-4 flex-1 min-w-0">
                         <Link 
                           to={isPet ? `/pets/${item.product?.slug || item.product?._id || item.product?.id || pId}` : `/product/${item.product?.slug || item.product?._id || item.product?.id || pId}`}
-                          className="shrink-0 hover:opacity-90 transition block"
+                          className="shrink-0 hover:opacity-90 transition block relative"
                           title="View product details"
                         >
                           <img 
@@ -246,7 +291,7 @@ const Cart = () => {
                               e.currentTarget.onerror = null;
                               e.currentTarget.src = 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800';
                             }}
-                            className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover bg-gray-50 border border-beige cursor-pointer"
+                            className={`w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover bg-gray-50 border border-beige cursor-pointer ${soldOut ? 'grayscale' : ''}`}
                           />
                         </Link>
 
@@ -258,6 +303,11 @@ const Cart = () => {
                             {isPet && (
                               <span className="text-[10px] uppercase font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded flex items-center gap-1">
                                 <PawPrint size={10} /> Live Pet
+                              </span>
+                            )}
+                            {soldOut && (
+                              <span className="text-[10px] uppercase font-extrabold tracking-wider text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded">
+                                Sold Out
                               </span>
                             )}
                           </div>
@@ -295,13 +345,16 @@ const Cart = () => {
                       <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-gray-100">
                         
                         {/* Quantity Controls */}
-                        {!isPet ? (
+                        {soldOut ? (
+                          <span className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg">
+                            Excluded from checkout
+                          </span>
+                        ) : !isPet ? (
                           <div className="flex items-center border border-beige rounded-lg bg-white shadow-2xs">
                             <button 
                               onClick={() => handleQuantityChange(pId, item.quantity, -1, pStock)}
-                              disabled={item.quantity <= 1}
-                              className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-l-lg transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                              title="Decrease quantity"
+                              className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-l-lg transition cursor-pointer"
+                              title={item.quantity <= 1 ? 'Remove from cart' : 'Decrease quantity'}
                             >
                               <Minus size={14} />
                             </button>

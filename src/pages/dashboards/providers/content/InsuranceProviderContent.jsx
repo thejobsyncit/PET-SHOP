@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import ProviderWalletPayoutView from '../../../../components/dashboards/ProviderWalletPayoutView.jsx';
 import ProviderReviewsView from '../../../../components/dashboards/ProviderReviewsView.jsx';
 import { safeSetItem, safeGetItem } from '../../../../utils/safeStorage.js';
+import { guardProviderVerifiedAction } from '../../../../utils/providerVerification.js';
 import { getStoredInsuranceApplications } from '../../../../data/insuranceData.js';
 
 // Default initial policies
@@ -585,6 +586,7 @@ const InsuranceProviderContent = ({
 
   const handleCreatePolicySubmit = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'issue or publish insurance policies')) return;
     if (!newPolicyForm.petName || !newPolicyForm.ownerName || !newPolicyForm.phone) {
       toast.error('Please fill in all mandatory fields');
       return;

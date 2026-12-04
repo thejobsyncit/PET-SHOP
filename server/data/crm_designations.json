@@ -1,30 +1,12 @@
 [
   {
-    "id": "desig_support_team_lead",
-    "department_id": "dept_support",
-    "department_name": "Customer Support",
-    "designation_name": "Customer Support Team Lead",
-    "slug": "customer_support_team_lead",
-    "category": "Employee Designation",
-    "reporting_to": "Customer Support Manager",
-    "is_department_head": false,
-    "status": "Active",
-    "permissions": {
-      "view_tickets": true,
-      "manage_tickets": true,
-      "view_customers": true,
-      "manage_tasks": true,
-      "delegate_tasks": true
-    }
-  },
-  {
     "id": "desig_cust_support_exec",
     "department_id": "dept_support",
     "department_name": "Customer Support",
     "designation_name": "Customer Support Executive",
     "slug": "customer_support_executive",
     "category": "Employee Designation",
-    "reporting_to": "Customer Support Team Lead",
+    "reporting_to": "Customer Support Manager",
     "is_department_head": false,
     "status": "Active",
     "permissions": {
@@ -41,7 +23,7 @@
     "designation_name": "Email Support Executive",
     "slug": "email_support_executive",
     "category": "Employee Designation",
-    "reporting_to": "Customer Support Team Lead",
+    "reporting_to": "Customer Support Manager",
     "is_department_head": false,
     "status": "Active",
     "permissions": {
@@ -58,7 +40,7 @@
     "designation_name": "Call Support Executive",
     "slug": "call_support_executive",
     "category": "Employee Designation",
-    "reporting_to": "Customer Support Team Lead",
+    "reporting_to": "Customer Support Manager",
     "is_department_head": false,
     "status": "Active",
     "permissions": {
@@ -66,25 +48,6 @@
       "manage_tickets": true,
       "view_customers": true,
       "update_assigned_tasks": true
-    }
-  },
-  {
-    "id": "desig_crm_admin",
-    "department_id": "dept_crm_ops",
-    "department_name": "CRM Operations & Administration",
-    "designation_name": "CRM Administrator",
-    "slug": "crm_administrator",
-    "category": "Employee Designation",
-    "reporting_to": "CRM Admin / Operations Head",
-    "is_department_head": false,
-    "status": "Active",
-    "permissions": {
-      "manage_staff": true,
-      "view_customers": true,
-      "manage_customers": true,
-      "view_orders": true,
-      "view_bookings": true,
-      "manage_tasks": true
     }
   },
   {

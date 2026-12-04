@@ -243,3 +243,21 @@ export const INDIAN_STATES_CITIES = {
     ])
   )
 };
+
+export const ALL_INDIAN_CITIES = Array.from(
+  new Set(Object.values(INDIAN_STATES_DISTRICTS).flat())
+).sort((a, b) => a.localeCompare(b));
+
+export const getCitiesForState = (stateName) => {
+  const normalized = String(stateName || '').trim();
+  if (!normalized || normalized === 'All States') {
+    return ['All Cities', ...ALL_INDIAN_CITIES];
+  }
+  const matchedKey = Object.keys(INDIAN_STATES_DISTRICTS).find(
+    (k) => k.toLowerCase() === normalized.toLowerCase()
+  );
+  if (!matchedKey) {
+    return ['All Cities', ...ALL_INDIAN_CITIES];
+  }
+  return ['All Cities', ...INDIAN_STATES_DISTRICTS[matchedKey]];
+};

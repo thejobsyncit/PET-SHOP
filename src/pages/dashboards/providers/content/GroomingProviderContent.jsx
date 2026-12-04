@@ -14,6 +14,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { apiRequest } from '../../../../services/api.js';
 import { updateProfile } from '../../../../store/slices/authSlice.js';
 import { safeSetItem, safeGetItem } from '../../../../utils/safeStorage.js';
+import { guardProviderVerifiedAction } from '../../../../utils/providerVerification.js';
 import { 
   getStoredGroomingBookings,
   getStoredGroomingSchedule,
@@ -450,6 +451,7 @@ const GroomingProviderContent = ({ activeTab }) => {
 
   const handleSaveAddOn = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'post or update grooming services')) return;
     const trimmedName = addOnForm.name.trim();
     const numPrice = Number(addOnForm.price);
 
@@ -565,6 +567,7 @@ const GroomingProviderContent = ({ activeTab }) => {
 
   const handleUploadPhotoSubmit = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'publish grooming gallery items')) return;
     if (!newPhotoAfterUrl.trim()) {
       toast.error('Please provide at least the "After Grooming" transformation photo URL or file.');
       return;
@@ -716,6 +719,7 @@ const GroomingProviderContent = ({ activeTab }) => {
   };
 
   const saveProfile = async () => {
+    if (!guardProviderVerifiedAction(user, 'publish grooming studio profile')) return;
     const result = await dispatch(updateProfile({
       name: profile.name,
       businessName: profile.studioName,
@@ -732,6 +736,7 @@ const GroomingProviderContent = ({ activeTab }) => {
   };
 
   const savePackages = async () => {
+     if (!guardProviderVerifiedAction(user, 'post or update grooming packages')) return;
      try {
        const pkgs = [];
        if (packagesState.fullGroom.active) pkgs.push({ name: 'Full Grooming', price: Number(packagesState.fullGroom.fee) });

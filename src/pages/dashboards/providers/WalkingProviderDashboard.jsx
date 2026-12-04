@@ -11,6 +11,7 @@ import {
 import { apiRequest } from '../../../services/api.js';
 import { getStoredWalkingProviders, getStoredWalkingBookings, saveWalkingProvider } from '../../../data/walkingData.js';
 import { safeSetItem, safeGetItem } from '../../../utils/safeStorage.js';
+import { guardProviderVerifiedAction } from '../../../utils/providerVerification.js';
 import toast from 'react-hot-toast';
 import ProviderProfileSection from '../../../components/dashboards/ProviderProfileSection.jsx';
 import ProviderWalletPayoutView from '../../../components/dashboards/ProviderWalletPayoutView.jsx';
@@ -386,7 +387,7 @@ const AppointmentsModule = ({ user }) => {
   );
 };
 
-const RoutesModule = () => {
+const RoutesModule = ({ user }) => {
   const DEFAULT_ROUTES = [
     { id: 'RT-1', name: 'Indiranagar Morning Route', duration: '60 mins', distance: '3.5 km', capacity: 'Up to 4 dogs', slots: '2 Available', active: true, area: 'Indiranagar 100ft Rd & Defence Colony' },
     { id: 'RT-2', name: 'Koramangala Evening Stroll', duration: '45 mins', distance: '2.0 km', capacity: 'Up to 3 dogs', slots: 'Full', active: true, area: 'Koramangala 4th & 5th Block' },
@@ -443,6 +444,7 @@ const RoutesModule = () => {
 
   const handleSaveRoute = (e) => {
     e.preventDefault();
+    if (!guardProviderVerifiedAction(user, 'post or update walking routes')) return;
     if (!routeForm.name.trim()) {
       toast.error('Please enter a route name');
       return;
@@ -1720,7 +1722,7 @@ const WalletModule = () => {
 const WalkingProviderContent = ({ activeTab, user }) => {
   switch (activeTab) {
     case 'appointments': return <AppointmentsModule user={user} />;
-    case 'routes': return <RoutesModule />;
+    case 'routes': return <RoutesModule user={user} />;
     case 'messages': return <MessagesModule user={user} />;
     case 'reviews': return (
       <ProviderReviewsView

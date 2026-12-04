@@ -697,12 +697,10 @@ export const saveTransportBooking = (bookingData) => {
     // Multi-key scoped storage persistence
     const uEmail = (newBooking.userEmail || newBooking.customerEmail || newBooking.ownerEmail || newBooking.email || '').toLowerCase().trim();
     const uId = String(newBooking.userId || newBooking.customerId || '').trim();
-    const uPhone = cleanDigits(newBooking.userPhone || newBooking.customerPhone || newBooking.ownerPhone || newBooking.mobile || newBooking.phone);
 
     const keysToSave = [
       uEmail && `joshpetshub_transport_bookings_${uEmail}`,
-      uId && uId !== 'usr-custom' && `joshpetshub_transport_bookings_${uId}`,
-      uPhone && uPhone.length >= 10 && `joshpetshub_transport_bookings_${uPhone}`
+      uId && uId !== 'usr-custom' && `joshpetshub_transport_bookings_${uId}`
     ].filter(Boolean);
 
     for (const k of keysToSave) {
@@ -719,8 +717,7 @@ export const saveTransportBooking = (bookingData) => {
       if (Array.isArray(reg)) {
         const idx = reg.findIndex(u => 
           (uEmail && u.email && u.email.toLowerCase() === uEmail) ||
-          (uId && uId !== 'usr-custom' && (String(u._id) === uId || String(u.id) === uId)) ||
-          (uPhone && uPhone.length >= 10 && u.mobile && cleanDigits(u.mobile) === uPhone)
+          (uId && uId !== 'usr-custom' && (String(u._id) === uId || String(u.id) === uId))
         );
         if (idx !== -1) {
           const userBks = Array.isArray(reg[idx].transportBookings) ? reg[idx].transportBookings : [];
@@ -749,8 +746,7 @@ export const saveTransportBooking = (bookingData) => {
       }
       for (const k of [
         uEmail && `joshpetshub_transport_enquiries_${uEmail}`,
-        uId && uId !== 'usr-custom' && `joshpetshub_transport_enquiries_${uId}`,
-        uPhone && uPhone.length >= 10 && `joshpetshub_transport_enquiries_${uPhone}`
+        uId && uId !== 'usr-custom' && `joshpetshub_transport_enquiries_${uId}`
       ].filter(Boolean)) {
         try {
           const ex = JSON.parse(localStorage.getItem(k) || '[]');
@@ -1042,12 +1038,10 @@ export const saveTransportEnquiry = (enquiryData) => {
     // Multi-key scoped storage persistence
     const uEmail = (newEnquiry.userEmail || newEnquiry.customerEmail || newEnquiry.ownerEmail || newEnquiry.email || '').toLowerCase().trim();
     const uId = String(newEnquiry.userId || newEnquiry.customerId || '').trim();
-    const uPhone = cleanDigits(newEnquiry.userPhone || newEnquiry.customerPhone || newEnquiry.ownerPhone || newEnquiry.mobile || newEnquiry.phone);
 
     const keysToSave = [
       uEmail && `joshpetshub_transport_enquiries_${uEmail}`,
-      uId && uId !== 'usr-custom' && `joshpetshub_transport_enquiries_${uId}`,
-      uPhone && uPhone.length >= 10 && `joshpetshub_transport_enquiries_${uPhone}`
+      uId && uId !== 'usr-custom' && `joshpetshub_transport_enquiries_${uId}`
     ].filter(Boolean);
 
     for (const k of keysToSave) {
@@ -1064,8 +1058,7 @@ export const saveTransportEnquiry = (enquiryData) => {
       if (Array.isArray(reg)) {
         const idx = reg.findIndex(u => 
           (uEmail && u.email && u.email.toLowerCase() === uEmail) ||
-          (uId && uId !== 'usr-custom' && (String(u._id) === uId || String(u.id) === uId)) ||
-          (uPhone && uPhone.length >= 10 && u.mobile && cleanDigits(u.mobile) === uPhone)
+          (uId && uId !== 'usr-custom' && (String(u._id) === uId || String(u.id) === uId))
         );
         if (idx !== -1) {
           const userEnqs = Array.isArray(reg[idx].transportEnquiries) ? reg[idx].transportEnquiries : [];
@@ -1168,12 +1161,6 @@ export const isTransportItemMatchingUser = (item, currentUser) => {
     return true;
   }
 
-  // 3. By Phone match (strictly ignored for common dummy/placeholder numbers like 9876543210)
-  const isGenericPhone = !itemPhone || itemPhone === '9876543210' || itemPhone === '9000000000' || itemPhone === '9000000001' || itemPhone === '9000000002';
-  if (!isGenericPhone && uPhone && uPhone.length >= 10 && itemPhone && (itemPhone === uPhone || itemPhone.endsWith(uPhone) || uPhone.endsWith(itemPhone))) {
-    return true;
-  }
-
   return false;
 };
 
@@ -1203,15 +1190,11 @@ export const getUserAllRelocationRequests = (user) => {
 
   const uEmail = (currentUser.email || '').toLowerCase().trim();
   const uId = String(currentUser.id || currentUser._id || '').trim();
-  const uPhone = cleanDigits(currentUser.mobile || currentUser.phone);
 
-  const isDummyPhone = !uPhone || uPhone === '9876543210' || uPhone === '9000000000' || uPhone === '9000000001' || uPhone === '9000000002';
-
-  // Gather enquiries from user-scoped storage layers
+  // Gather enquiries from user-scoped storage layers (ID & Email only)
   const enquiryKeys = [
     uEmail && `joshpetshub_transport_enquiries_${uEmail}`,
-    uId && uId !== 'usr-custom' && `joshpetshub_transport_enquiries_${uId}`,
-    !isDummyPhone && uPhone && uPhone.length >= 10 && `joshpetshub_transport_enquiries_${uPhone}`
+    uId && uId !== 'usr-custom' && `joshpetshub_transport_enquiries_${uId}`
   ].filter(Boolean);
 
   let rawEnquiries = [];
@@ -1225,11 +1208,10 @@ export const getUserAllRelocationRequests = (user) => {
     } catch (_) {}
   }
 
-  // Gather bookings from user-scoped storage layers
+  // Gather bookings from user-scoped storage layers (ID & Email only)
   const bookingKeys = [
     uEmail && `joshpetshub_transport_bookings_${uEmail}`,
-    uId && uId !== 'usr-custom' && `joshpetshub_transport_bookings_${uId}`,
-    !isDummyPhone && uPhone && uPhone.length >= 10 && `joshpetshub_transport_bookings_${uPhone}`
+    uId && uId !== 'usr-custom' && `joshpetshub_transport_bookings_${uId}`
   ].filter(Boolean);
 
   let rawBookings = [];
@@ -1243,14 +1225,13 @@ export const getUserAllRelocationRequests = (user) => {
     } catch (_) {}
   }
 
-  // Also read from registered users pool
+  // Also read from registered users pool (matched strictly by email or ID)
   try {
     const reg = JSON.parse(localStorage.getItem('joshpetshub_registered_users') || '[]');
     if (Array.isArray(reg)) {
       const regUser = reg.find(u => 
         (uEmail && u.email && u.email.toLowerCase() === uEmail) ||
-        (uId && uId !== 'usr-custom' && (String(u._id) === uId || String(u.id) === uId)) ||
-        (uPhone && uPhone.length >= 10 && u.mobile && cleanDigits(u.mobile) === uPhone)
+        (uId && uId !== 'usr-custom' && (String(u._id) === uId || String(u.id) === uId))
       );
       if (regUser) {
         if (Array.isArray(regUser.transportEnquiries)) rawEnquiries.push(...regUser.transportEnquiries);

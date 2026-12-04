@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck, AlertTriangle, CheckCircle2, Star, MapPin, Phone,
-  Mail, Search, Filter, Check, X, RefreshCw, FileText, UserCheck
+  Mail, Search, Filter, Check, X, RefreshCw, FileText, UserCheck, Eye, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiRequest } from '../../services/api.js';
@@ -10,7 +10,7 @@ const ProviderRelationsView = ({ crmToken }) => {
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('Pending');
   const [selectedProvider, setSelectedProvider] = useState(null);
   const [kycRemarks, setKycRemarks] = useState('');
   const [updating, setUpdating] = useState(false);
@@ -96,8 +96,16 @@ const ProviderRelationsView = ({ crmToken }) => {
     }
   };
 
+  const isProviderVerified = (p) => (p.verificationStatus || p.verification_status) === 'Verified' || p.isVerified === true;
+  const isProviderSuspended = (p) => (p.verificationStatus || p.verification_status) === 'Suspended';
+
   const filteredProviders = providers.filter(p => {
-    const matchesStatus = statusFilter === 'ALL' || (p.verificationStatus || 'Pending') === statusFilter;
+    const matchesStatus =
+      statusFilter === 'Verified'
+        ? isProviderVerified(p)
+        : statusFilter === 'Suspended'
+          ? isProviderSuspended(p)
+          : !isProviderVerified(p) && !isProviderSuspended(p);
     const matchesSearch =
       (p.name || '').toLowerCase().includes(search.toLowerCase()) ||
       (p.serviceCategory || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -106,8 +114,9 @@ const ProviderRelationsView = ({ crmToken }) => {
     return matchesStatus && matchesSearch;
   });
 
-  const verifiedCount = providers.filter(p => p.verificationStatus === 'Verified').length;
-  const pendingCount = providers.filter(p => p.verificationStatus !== 'Verified').length;
+  const verifiedCount = providers.filter(p => isProviderVerified(p)).length;
+  const suspendedCount = providers.filter(p => isProviderSuspended(p)).length;
+  const pendingCount = providers.filter(p => !isProviderVerified(p) && !isProviderSuspended(p)).length;
 
   return (
     <div className="space-y-6">
@@ -158,16 +167,20 @@ const ProviderRelationsView = ({ crmToken }) => {
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            {['ALL', 'Verified', 'Pending', 'Suspended'].map(st => (
+            {[
+              { key: 'Pending', label: `Verify (${pendingCount})` },
+              { key: 'Verified', label: `Verified (${verifiedCount})` },
+              { key: 'Suspended', label: `Suspended (${suspendedCount})` },
+            ].map(tab => (
               <button
-                key={st}
+                key={tab.key}
                 type="button"
-                onClick={() => setStatusFilter(st)}
+                onClick={() => setStatusFilter(tab.key)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                  statusFilter === st ? 'bg-[#8B5CF6] text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  statusFilter === tab.key ? 'bg-[#8B5CF6] text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {st}
+                {tab.label}
               </button>
             ))}
           </div>
@@ -193,7 +206,8 @@ const ProviderRelationsView = ({ crmToken }) => {
                 <th className="py-3 px-4">Vertical Category</th>
                 <th className="py-3 px-4">City / Region</th>
                 <th className="py-3 px-4">Contact Info</th>
-                <th className="py-3 px-4">Rating & Experience</th>
+                <th className="py-3 px-4">Proof & Document</th>
+                <th className="py-3 px-4">Subscription</th>
                 <th className="py-3 px-4">KYC Compliance</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
@@ -201,8 +215,12 @@ const ProviderRelationsView = ({ crmToken }) => {
             <tbody className="divide-y divide-slate-100 font-medium">
               {filteredProviders.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="py-8 text-center text-slate-400">
-                    No service partners found matching filter criteria.
+                  <td colSpan="8" className="py-8 text-center text-slate-400">
+                    {statusFilter === 'Verified'
+                      ? 'No verified service partners found.'
+                      : statusFilter === 'Suspended'
+                        ? 'No suspended service partners found.'
+                        : 'No unverified service partners pending verification.'}
                   </td>
                 </tr>
               ) : (
@@ -234,11 +252,30 @@ const ProviderRelationsView = ({ crmToken }) => {
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="flex items-center gap-1 text-amber-500 font-bold">
-                        <Star size={12} className="fill-amber-400" />
-                        <span>{p.rating || 4.8}</span>
-                        <span className="text-[10px] text-slate-400">({p.reviewsCount || 10} reviews)</span>
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-semibold text-slate-700 block">{p.govtProofType || 'AWBI / Trade License'}</span>
+                        <span className="text-[10px] font-mono text-slate-500 block">{p.govtProofNumber || 'Pending Doc'}</span>
+                        {(p.govtProofDoc || p.govt_proof_doc) && (p.govtProofDoc || p.govt_proof_doc) !== 'uploaded_doc_ref' ? (
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedProvider(p); setKycRemarks(''); }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-bold cursor-pointer"
+                          >
+                            <Eye size={11} /> View Doc
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-amber-600 font-semibold">No doc uploaded</span>
+                        )}
                       </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        p.subscription?.status === 'ACTIVE'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      }`}>
+                        {p.subscription?.planName || (p.subscription?.status === 'ACTIVE' ? 'Active Plan' : 'Paid Plan')}
+                      </span>
                     </td>
                     <td className="py-3 px-4">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
@@ -271,7 +308,7 @@ const ProviderRelationsView = ({ crmToken }) => {
       {/* KYC AUDIT MODAL */}
       {selectedProvider && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col p-6 shadow-2xl border border-slate-200 overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 block">KYC Compliance Desk</span>
@@ -287,7 +324,7 @@ const ProviderRelationsView = ({ crmToken }) => {
             </div>
 
             <div className="space-y-3.5 text-xs">
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Service Category:</span>
                   <strong className="text-slate-800">{selectedProvider.serviceCategory}</strong>
@@ -297,9 +334,57 @@ const ProviderRelationsView = ({ crmToken }) => {
                   <strong className="text-slate-800">{selectedProvider.city}</strong>
                 </div>
                 <div className="flex justify-between">
+                  <span className="text-slate-500">Proof Type &amp; No:</span>
+                  <strong className="text-slate-800">{selectedProvider.govtProofType || 'N/A'} ({selectedProvider.govtProofNumber || 'N/A'})</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Subscription Plan:</span>
+                  <strong className="text-emerald-700">{selectedProvider.subscription?.planName || 'Active'}</strong>
+                </div>
+                <div className="flex justify-between">
                   <span className="text-slate-500">Current Status:</span>
                   <strong className="text-purple-700">{selectedProvider.verificationStatus}</strong>
                 </div>
+              </div>
+
+              {/* Uploaded Registration Document Preview */}
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                    <FileText size={13} className="text-purple-600" /> Uploaded Proof Document
+                  </span>
+                  {(selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc) && (selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc) !== 'uploaded_doc_ref' && (
+                    <a
+                      href={selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc}
+                      download={`kyc-proof-${(selectedProvider.name || 'provider').replace(/[^a-z0-9]/gi, '_').toLowerCase()}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 hover:underline"
+                    >
+                      <Download size={12} /> Download / Open
+                    </a>
+                  )}
+                </div>
+                {(selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc) && (selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc) !== 'uploaded_doc_ref' ? (
+                  (String(selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc).startsWith('data:application/pdf') ||
+                   String(selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc).toLowerCase().endsWith('.pdf')) ? (
+                    <iframe
+                      src={selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc}
+                      title="Provider KYC Proof PDF"
+                      className="w-full h-56 rounded-lg border border-slate-200 bg-white"
+                    />
+                  ) : (
+                    <img
+                      src={selectedProvider.govtProofDoc || selectedProvider.govt_proof_doc}
+                      alt={`${selectedProvider.name} KYC Document`}
+                      className="w-full max-h-56 object-contain rounded-lg border border-slate-200 bg-white"
+                    />
+                  )
+                ) : (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+                    No document file was attached during registration.
+                  </p>
+                )}
               </div>
 
               <div>

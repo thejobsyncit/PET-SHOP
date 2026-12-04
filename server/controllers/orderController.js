@@ -2,7 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { supabase } from '../config/supabase.js';
-import { loadDiskProducts } from './productController.js';
+import { loadDiskProducts, saveDiskProducts } from './productController.js';
+import { createUserNotification } from './notificationController.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,10 +63,12 @@ export const createOrder = async (req, res) => {
   try {
     let calculatedSubtotal = 0;
     const verifiedItems = [];
+    let verifiedProducts = [];
 
     const isPetOrder = req.body.orderType === 'PET' || req.body.orderType === 'PET_PURCHASE' || req.body.orderType === 'pet';
 
     if (isPetOrder) {
+      verifiedProducts = products;
       for (const item of orderItems) {
         const unitPrice = Number(item.price) || 0;
         calculatedSubtotal += unitPrice * (item.quantity || 1);
@@ -104,6 +107,7 @@ export const createOrder = async (req, res) => {
         }
       }
 
+      verifiedProducts = products;
       for (const item of orderItems) {
         const product = products?.find(p => String(p.id) === String(item.product) || String(p._id) === String(item.product));
         if (!product) {
@@ -146,6 +150,10 @@ export const createOrder = async (req, res) => {
       paidAt: null
     };
 
+    const shippingMethod = String(req.body.shippingMethod || 'standard').toLowerCase();
+    const deliveryDays = shippingMethod === 'express' ? 2 : 5;
+    const expectedDeliveryDate = new Date(Date.now() + deliveryDays * 24 * 60 * 60 * 1000).toISOString();
+
     let newOrder = null;
     try {
       const { data: created, error: orderError } = await supabase.from('orders').insert([{
@@ -157,9 +165,12 @@ export const createOrder = async (req, res) => {
         pricing: serverPricing,
         prescription_id: prescriptionId || null,
         shipping_status: 'Pending',
-        is_paid: false
+        is_paid: false,
+        expected_delivery_date: expectedDeliveryDate
       }]).select().single();
-      if (!orderError && created) newOrder = created;
+      if (!orderError && created) {
+        newOrder = { ...created, expectedDeliveryDate: created.expected_delivery_date || expectedDeliveryDate };
+      }
     } catch (sbErr) {
       console.warn('[Orders] Supabase order insert fallback:', sbErr?.message);
     }
@@ -178,25 +189,72 @@ export const createOrder = async (req, res) => {
         prescription_id: prescriptionId || null,
         shipping_status: 'Pending',
         is_paid: false,
+        expected_delivery_date: expectedDeliveryDate,
+        expectedDeliveryDate,
         created_at: new Date().toISOString()
       };
       const existing = loadDiskOrders();
       saveDiskOrders([newOrder, ...existing]);
     }
 
-    // Try updating stock (best effort)
-    try {
-      if (Array.isArray(products)) {
-        for (const item of verifiedItems) {
-          const p = products.find(prod => prod.id === item.product);
-          if (p) await supabase.from('products').update({ stock: p.stock - item.quantity }).eq('id', item.product);
+    // Update product stock in both Supabase and disk storage
+    if (!isPetOrder && verifiedItems.length > 0) {
+      try {
+        if (Array.isArray(verifiedProducts)) {
+          for (const item of verifiedItems) {
+            const p = verifiedProducts.find(prod => String(prod.id) === String(item.product) || String(prod._id) === String(item.product));
+            if (p) {
+              const nextStock = Math.max(0, (Number(p.stock) || 0) - (Number(item.quantity) || 1));
+              await supabase.from('products').update({ stock: nextStock }).eq('id', item.product);
+            }
+          }
         }
+      } catch (sbStockErr) {
+        console.warn('[Orders] Supabase stock update warning:', sbStockErr?.message);
       }
-    } catch {}
+
+      try {
+        const diskProducts = loadDiskProducts();
+        let diskChanged = false;
+        for (const item of verifiedItems) {
+          const idx = diskProducts.findIndex(prod => String(prod.id || prod._id) === String(item.product));
+          if (idx > -1) {
+            const currentStock = diskProducts[idx].stock !== undefined && diskProducts[idx].stock !== null
+              ? Number(diskProducts[idx].stock)
+              : 15;
+            diskProducts[idx] = {
+              ...diskProducts[idx],
+              stock: Math.max(0, currentStock - (Number(item.quantity) || 1))
+            };
+            diskChanged = true;
+          }
+        }
+        if (diskChanged) {
+          saveDiskProducts(diskProducts);
+        }
+      } catch (diskStockErr) {
+        console.warn('[Orders] Disk stock update warning:', diskStockErr?.message);
+      }
+    }
 
     // Clear user cart (best effort)
     try {
       await supabase.from('users').update({ cart: [] }).eq('id', userId);
+    } catch {}
+
+    // Create order confirmation & payment notification
+    try {
+      const orderIdShort = String(newOrder.id || newOrder._id || '').slice(-8);
+      const deliveryLabel = new Date(expectedDeliveryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      createUserNotification({
+        userId,
+        userEmail: req.user?.email,
+        type: 'order',
+        title: `Order Confirmed (#${orderIdShort})`,
+        message: `Your order of ₹${totalAmount} via ${paymentMethod || 'Online Payment'} is confirmed. Expected delivery by ${deliveryLabel}.`,
+        link: req.user?.role === 'SERVICE_PROVIDER' ? '/provider-dashboard?tab=orders' : '/account?tab=orders',
+        meta: { orderId: newOrder.id || newOrder._id, total: totalAmount }
+      });
     } catch {}
 
     return res.status(201).json({ success: true, order: newOrder });

@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronRight, ShoppingBag, Heart, Star, ShieldAlert, Award, ArrowRight, ClipboardList, Plus, Minus, Check, MessageSquare, Share2 } from 'lucide-react';
+import { ChevronRight, ShoppingBag, Heart, Star, ShieldAlert, Award, ArrowRight, ClipboardList, Plus, Minus, Check, MessageSquare, Share2, Bell } from 'lucide-react';
 import { fetchProductDetail, fetchProducts, clearProductDetail, updateProductReviewStats, normalizeProduct } from '../../store/slices/productSlice.js';
-import { addToCartAPI } from '../../store/slices/cartSlice.js';
+import { addToCartAPI, updateCartQuantityAPI } from '../../store/slices/cartSlice.js';
 import { toggleWishlistAPI, getWishlistItemIdStr } from '../../store/slices/wishlistSlice.js';
 import { openAuthModal } from '../../store/slices/authSlice.js';
 import { apiRequest } from '../../services/api.js';
@@ -46,6 +46,8 @@ const ProductDetails = () => {
   const [activeTab, setActiveTab] = useState('description');
   const [quantity, setQuantity] = useState(1);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [notifySubscribed, setNotifySubscribed] = useState(false);
+  const [subscribingNotify, setSubscribingNotify] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
 
@@ -70,18 +72,22 @@ const ProductDetails = () => {
       if (product?.petType) {
         dispatch(fetchProducts({ petType: product.petType, limit: 8 }));
       }
-      // Reset image index
+      // Reset image index & sync quantity with cart if max stock is already in cart
       setActiveImage(0);
-      setQuantity(1);
+      setQuantity(pStock > 0 && inCartQty >= pStock ? inCartQty : 1);
     }
   }, [productId, dispatch]);
 
-  // Clamp quantity if it ever exceeds actual available stock
+  // Sync quantity with cart when max stock is reached, or clamp to remaining stock
   useEffect(() => {
-    if (pStock > 0 && quantity > pStock) {
+    if (pStock > 0 && inCartQty >= pStock) {
+      if (quantity !== inCartQty) {
+        setQuantity(inCartQty);
+      }
+    } else if (pStock > 0 && quantity > pStock) {
       setQuantity(Math.max(1, Math.min(pStock, remainingStock || 1)));
     }
-  }, [pStock, remainingStock, quantity]);
+  }, [pStock, inCartQty, remainingStock, quantity]);
 
   useEffect(() => {
     const target = productId || slug;
@@ -89,6 +95,18 @@ const ProductDetails = () => {
       loadReviews(target);
     }
   }, [productId, slug]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !productId || pStock > 0) {
+      setNotifySubscribed(false);
+      return;
+    }
+    apiRequest(`/notifications/restock/${encodeURIComponent(productId)}`)
+      .then((res) => {
+        if (res?.success) setNotifySubscribed(Boolean(res.subscribed));
+      })
+      .catch(() => {});
+  }, [isAuthenticated, productId, pStock]);
 
   const loadReviews = async (idOrSlug, isBackground = false) => {
     const target = idOrSlug || productId || slug;
@@ -183,19 +201,30 @@ const ProductDetails = () => {
       return;
     }
 
-    if (existingInCart) {
-      toast.success(product.isPet ? 'Pet is already in your cart.' : 'Product is already in your cart.');
-      return;
-    }
-
-    if (inCartQty >= pStock) {
-      toast.error(`Cannot add more. You already have the maximum available stock (${pStock} unit${pStock === 1 ? '' : 's'}) in your cart.`);
-      return;
-    }
-
     const requestedQty = parseInt(quantity, 10) || 1;
     if (requestedQty > pStock) {
       toast.error(`Only ${pStock} unit${pStock === 1 ? '' : 's'} available in stock. You cannot add ${requestedQty} units.`);
+      return;
+    }
+
+    if (existingInCart) {
+      if (product.isPet) {
+        toast.success('Pet is already in your cart.');
+        return;
+      }
+      if (requestedQty === inCartQty) {
+        toast.success('Product is already in your cart.');
+        return;
+      }
+      setIsAddingToCart(true);
+      try {
+        await dispatch(updateCartQuantityAPI({
+          productId: product._id || product.id,
+          quantity: Math.max(1, Math.min(pStock, requestedQty))
+        }));
+      } finally {
+        setIsAddingToCart(false);
+      }
       return;
     }
 
@@ -612,7 +641,7 @@ const ProductDetails = () => {
                     <Minus size={14} />
                   </button>
                   <span className="px-5 py-2.5 font-bold text-primary text-sm">
-                    {quantity}
+                    {pStock > 0 && inCartQty >= pStock ? inCartQty : quantity}
                   </span>
                   <button 
                     onClick={() => {
@@ -646,7 +675,7 @@ const ProductDetails = () => {
                   disabled={pStock === 0 || isAddingToCart || inCartQty >= pStock}
                   className="flex-grow btn-premium py-3.5 text-xs text-center justify-center gap-2 disabled:bg-gray-200 disabled:border-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
                 >
-                  <ShoppingBag size={16} /> {isAddingToCart ? 'ADDING...' : inCartQty >= pStock ? `MAX STOCK (${pStock}) IN CART` : 'ADD TO CART'}
+                  <ShoppingBag size={16} /> {pStock === 0 ? 'SOLD OUT' : isAddingToCart ? 'ADDING...' : inCartQty >= pStock ? `MAX STOCK (${pStock}) IN CART` : 'ADD TO CART'}
                 </button>
 
                 {/* Wishlist Button */}
@@ -676,13 +705,56 @@ const ProductDetails = () => {
                 </button>
               </div>
 
-              {pStock > 0 && (
+              {pStock > 0 ? (
                 <button 
                   onClick={handleBuyNow}
                   disabled={inCartQty >= pStock || quantity > pStock}
                   className="w-full btn-secondary-premium py-3.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
                 >
                   {inCartQty >= pStock ? `MAX STOCK (${pStock}) IN CART` : 'BUY IT NOW'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={notifySubscribed || subscribingNotify}
+                  onClick={async () => {
+                    if (!isAuthenticated) {
+                      dispatch(openAuthModal('login'));
+                      toast('Please log in to get notified when this product is restocked.', { icon: '🔔' });
+                      return;
+                    }
+                    setSubscribingNotify(true);
+                    try {
+                      const res = await apiRequest('/notifications/restock', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          productId: product._id || product.id,
+                          productName: product.name,
+                          productSlug: product.slug
+                        })
+                      });
+                      if (res?.success) {
+                        setNotifySubscribed(true);
+                        toast.success(res.message || 'You will be notified once this product is restocked!');
+                      }
+                    } catch (err) {
+                      toast.error(err?.message || 'Could not subscribe to restock notification.');
+                    } finally {
+                      setSubscribingNotify(false);
+                    }
+                  }}
+                  className={`w-full py-3.5 text-xs font-bold uppercase tracking-widest border transition flex items-center justify-center gap-2 cursor-pointer ${
+                    notifySubscribed
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700 cursor-default'
+                      : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900'
+                  }`}
+                >
+                  <Bell size={15} className={notifySubscribed ? 'text-emerald-600' : 'text-amber-600'} />
+                  {notifySubscribed
+                    ? 'NOTIFY ME ENABLED — WE WILL ALERT YOU WHEN RESTOCKED'
+                    : subscribingNotify
+                      ? 'ENABLING NOTIFICATION...'
+                      : 'NOTIFY ME WHEN BACK IN STOCK'}
                 </button>
               )}
             </div>
@@ -785,15 +857,17 @@ const ProductDetails = () => {
                   className="flex items-center gap-3 border border-beige p-3 bg-secondary rounded-xl cursor-pointer hover:border-primary hover:bg-[#f8efcd]/20 transition group shadow-xs"
                   title={`${product.name} (Current Product - Scroll to top)`}
                 >
-                  <img 
-                    src={(product.images && product.images[0]) || product.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800'} 
-                    alt={product.name} 
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800';
-                    }}
-                    className="w-12 h-12 object-contain bg-white p-1 rounded border border-beige/60 group-hover:scale-105 transition-transform" 
-                  />
+                  <div className="w-12 h-12 shrink-0 overflow-hidden bg-white p-1 rounded border border-beige/60 flex items-center justify-center">
+                    <img 
+                      src={(product.images && product.images[0]) || product.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800'} 
+                      alt={product.name} 
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800';
+                      }}
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform" 
+                    />
+                  </div>
                   <div>
                     <p className="text-[11px] font-bold text-primary truncate max-w-xs group-hover:text-accent transition">{product.name}</p>
                     <p className="text-xs font-semibold text-accent">₹{product.discountPrice || product.price}</p>
@@ -809,15 +883,17 @@ const ProductDetails = () => {
                       className="flex items-center gap-3 border border-beige p-3 bg-secondary rounded-xl cursor-pointer hover:border-primary hover:bg-[#f8efcd]/20 transition group shadow-xs"
                       title={`View ${item.name}`}
                     >
-                      <img 
-                        src={(item.images && item.images[0]) || item.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800'} 
-                        alt={item.name} 
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800';
-                        }}
-                        className="w-12 h-12 object-contain bg-white p-1 rounded border border-beige/60 group-hover:scale-105 transition-transform" 
-                      />
+                      <div className="w-12 h-12 shrink-0 overflow-hidden bg-white p-1 rounded border border-beige/60 flex items-center justify-center">
+                        <img 
+                          src={(item.images && item.images[0]) || item.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800'} 
+                          alt={item.name} 
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800';
+                          }}
+                          className="w-full h-full object-contain group-hover:scale-105 transition-transform" 
+                        />
+                      </div>
                       <div>
                         <p className="text-[11px] font-bold text-primary truncate max-w-[140px] sm:max-w-xs group-hover:text-accent transition">{item.name}</p>
                         <p className="text-xs font-semibold text-accent">₹{item.discountPrice || item.price}</p>

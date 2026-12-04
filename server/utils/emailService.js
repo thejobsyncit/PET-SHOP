@@ -147,3 +147,103 @@ export const sendOtpEmail = async (toEmail, otp, purpose = 'login') => {
     return { success: false, error: err.message };
   }
 };
+
+/**
+ * Sends a secure password reset link email to the user's registered email address.
+ * @param {string} toEmail
+ * @param {string} resetUrl
+ * @param {string} [recipientName='User']
+ */
+export const sendPasswordResetLinkEmail = async (toEmail, resetUrl, recipientName = 'User') => {
+  const mailer = getTransporter();
+
+  if (!mailer) {
+    console.warn(`[RESET LINK EMAIL] EMAIL_USER or EMAIL_PASS not set. Reset link for ${toEmail}: ${resetUrl}`);
+    return {
+      success: true,
+      simulated: true,
+      message: 'Email credentials not configured in server/.env. Reset link generated in demo mode.'
+    };
+  }
+
+  const attachments = [];
+  const hasLogo = fs.existsSync(logoPath);
+  if (hasLogo) {
+    attachments.push({
+      filename: 'logo.png',
+      path: logoPath,
+      cid: 'joshpetshub-logo'
+    });
+  }
+
+  const logoImgTag = hasLogo
+    ? `<img src="cid:joshpetshub-logo" alt="JOSH PETS HUB Logo" width="46" height="46" style="width: 46px; height: 46px; object-fit: contain; display: block; border: 0; outline: none; margin: 0 auto 10px auto;" />`
+    : '';
+
+  const mailOptions = {
+    from: `"JOSH PETS HUB" <${process.env.EMAIL_USER}>`,
+    to: toEmail,
+    subject: 'Reset Your Password - JOSH PETS HUB',
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; }
+          .card { max-width: 500px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+          .header { background: #1e3a2b; color: #ffffff; padding: 28px 24px; text-align: center; }
+          .header h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 1.5px; color: #ffffff; text-transform: uppercase; }
+          .header p { margin: 6px 0 0; font-size: 13px; color: #d1fae5; }
+          .content { padding: 32px 24px; text-align: center; }
+          .title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 10px; }
+          .desc { font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 24px; }
+          .btn { display: inline-block; background: #1d4ed8; color: #ffffff !important; text-decoration: none; font-weight: 700; font-size: 14px; padding: 14px 28px; border-radius: 9999px; margin-bottom: 22px; }
+          .link-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 11px; color: #475569; word-break: break-all; margin-bottom: 18px; }
+          .footer { background: #f8fafc; padding: 18px 24px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="header">
+            ${logoImgTag}
+            <h1>JOSH PETS HUB</h1>
+            <p>Account Security & Password Reset</p>
+          </div>
+          <div class="content">
+            <div class="title">Hello ${recipientName || 'there'},</div>
+            <div class="desc">We received a request to reset the password for your account (<strong>${toEmail}</strong>). Click the button below to set a new password. This link expires in <strong>30 minutes</strong>.</div>
+            <a href="${resetUrl}" class="btn">Reset Password</a>
+            <div class="link-box">If the button doesn&apos;t work, copy and paste this link into your browser:<br>${resetUrl}</div>
+            <p style="font-size: 12px; color: #64748b; margin: 0;">If you did not request a password reset, you can safely ignore this email.</p>
+          </div>
+          <div class="footer">
+            &copy; ${new Date().getFullYear()} JOSH PETS HUB. All rights reserved.
+          </div>
+        </div>
+      </body>
+      </html>
+    `,
+    attachments
+  };
+
+  try {
+    const sendPromise = mailer.sendMail(mailOptions);
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('SMTP network timeout after 8s')), 8000)
+    );
+    const info = await Promise.race([sendPromise, timeoutPromise]);
+    console.log(`[RESET LINK EMAIL] Sent successfully to ${toEmail}. Message ID: ${info.messageId}`);
+    return { success: true, messageId: info.messageId };
+  } catch (err) {
+    console.error(`[RESET LINK EMAIL ERROR] Failed to send email to ${toEmail}:`, err.message);
+    console.warn(`[RESET LINK FALLBACK] Reset link for ${toEmail}: ${resetUrl}`);
+    return {
+      success: true,
+      simulated: true,
+      warning: err.message,
+      message: 'SMTP unreachable; reset link generated in fallback mode.'
+    };
+  }
+};

@@ -1,5 +1,582 @@
 [
   {
+    "id": "audit_1796212897369_k9s1",
+    "actor_user_id": "usr_superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "BULK_SHIFT_UPDATE",
+    "entity_type": "shift_schedule",
+    "entity_id": "Department: Marketing & Growth",
+    "old_data": {},
+    "new_data": {
+      "shiftName": "General Shift",
+      "shiftStart": "10:00",
+      "shiftEnd": "19:00",
+      "breakMinutes": 60,
+      "graceMinutes": 15,
+      "affectedCount": 2
+    },
+    "created_at": "2026-12-02T12:01:37.369Z"
+  },
+  {
+    "id": "audit_1796212897196_4xnc",
+    "actor_user_id": "usr_superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "BULK_SHIFT_UPDATE",
+    "entity_type": "shift_schedule",
+    "entity_id": "Department: Marketing & Growth",
+    "old_data": {},
+    "new_data": {
+      "shiftName": "General Shift",
+      "shiftStart": "10:00",
+      "shiftEnd": "19:00",
+      "breakMinutes": 60,
+      "graceMinutes": 15,
+      "affectedCount": 2
+    },
+    "created_at": "2026-12-02T12:01:37.196Z"
+  },
+  {
+    "id": "audit_1796207631675_0coq",
+    "actor_user_id": "usr_superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "All Departments",
+    "department_name": "All Departments",
+    "action": "BULK_SHIFT_UPDATE",
+    "entity_type": "shift_schedule",
+    "entity_id": "All Employees (Common)",
+    "old_data": {},
+    "new_data": {
+      "shiftName": "General Shift",
+      "shiftStart": "10:00",
+      "shiftEnd": "19:00",
+      "breakMinutes": 60,
+      "graceMinutes": 15,
+      "affectedCount": 24
+    },
+    "created_at": "2026-12-02T10:33:51.675Z"
+  },
+  {
+    "id": "audit_1796207557549_9qdw",
+    "actor_user_id": "usr_superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "BULK_SHIFT_UPDATE",
+    "entity_type": "shift_schedule",
+    "entity_id": "Department: Marketing & Growth",
+    "old_data": {},
+    "new_data": {
+      "shiftName": "General Shift",
+      "shiftStart": "10:00",
+      "shiftEnd": "19:00",
+      "breakMinutes": 60,
+      "graceMinutes": 15,
+      "affectedCount": 2
+    },
+    "created_at": "2026-12-02T10:32:37.549Z"
+  },
+  {
+    "id": "audit_1796207436337_ycyp",
+    "actor_user_id": "usr_superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "BULK_SHIFT_UPDATE",
+    "entity_type": "shift_schedule",
+    "entity_id": "Department: Marketing & Growth",
+    "old_data": {},
+    "new_data": {
+      "shiftName": "General Shift",
+      "shiftStart": "10:00",
+      "shiftEnd": "19:00",
+      "breakMinutes": 60,
+      "graceMinutes": 15,
+      "affectedCount": 2
+    },
+    "created_at": "2026-12-02T10:30:36.337Z"
+  },
+  {
+    "id": "audit_1796206663813_h9dj",
+    "actor_user_id": "usr_superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "BULK_SHIFT_UPDATE",
+    "entity_type": "shift_schedule",
+    "entity_id": "Department: Marketing & Growth",
+    "old_data": {},
+    "new_data": {
+      "shiftName": "General Shift",
+      "shiftStart": "10:00",
+      "shiftEnd": "19:00",
+      "breakMinutes": 60,
+      "graceMinutes": 15,
+      "affectedCount": 2
+    },
+    "created_at": "2026-12-02T10:17:43.813Z"
+  },
+  {
+    "id": "audit_1796185682702_yx68",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_mktg_07",
+    "old_data": {
+      "email": "marketing.mgr@joshpetshub.com",
+      "name": "Ananya Sen"
+    },
+    "new_data": {
+      "email": "marketing.mgr@joshpetshub.com",
+      "name": "Ananya Sen",
+      "role": "Marketing Manager"
+    },
+    "created_at": "2026-12-02T04:28:02.702Z"
+  },
+  {
+    "id": "audit_1796185624670_shln",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_mktg_sub_01",
+    "old_data": {
+      "email": "digital.mkt@joshpetshub.com",
+      "name": "Tanvi Goswami"
+    },
+    "new_data": {
+      "email": "digital.mkt@joshpetshub.com",
+      "name": "Tanvi Goswami",
+      "role": "Digital Marketing Executive"
+    },
+    "created_at": "2026-12-02T04:27:04.671Z"
+  },
+  {
+    "id": "audit_1796128914234_zkep",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_mktg_sub_01",
+    "old_data": {
+      "email": "digital.mkt@joshpetshub.com",
+      "name": "Tanvi Goswami"
+    },
+    "new_data": {
+      "email": "digital.mkt@joshpetshub.com",
+      "name": "Tanvi Goswami",
+      "role": "Marketing Manager"
+    },
+    "created_at": "2026-12-01T12:41:54.234Z"
+  },
+  {
+    "id": "audit_1796128709347_8201",
+    "actor_user_id": "superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_mktg_07",
+    "old_data": {
+      "email": "marketing.mgr@joshpetshub.com",
+      "name": "Ananya Sen"
+    },
+    "new_data": {
+      "email": "marketing.mgr@joshpetshub.com",
+      "name": "Ananya Sen",
+      "role": "Digital Marketing Executive"
+    },
+    "created_at": "2026-12-01T12:38:29.347Z"
+  },
+  {
+    "id": "audit_1796128488888_5yxl",
+    "actor_user_id": "usr_superadmin",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Marketing & Growth",
+    "department_name": "Marketing & Growth",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_mktg_sub_01",
+    "old_data": {
+      "email": "digital.mkt@joshpetshub.com",
+      "name": "Tanvi Goswami"
+    },
+    "new_data": {
+      "email": "digital.mkt@joshpetshub.com",
+      "name": "Tanvi Goswami",
+      "role": "Digital Marketing Executive"
+    },
+    "created_at": "2026-12-01T12:34:48.888Z"
+  },
+  {
+    "id": "audit_1796104835031_i83k",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Operations & Administration",
+    "department_name": "Operations & Administration",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_ecom_04",
+    "old_data": {
+      "email": "ecommerce.mgr@joshpetshub.com",
+      "name": "Sunil Verma"
+    },
+    "new_data": {
+      "email": "ecommerce.mgr@joshpetshub.com",
+      "name": "Sunil Verma",
+      "role": "E-commerce Manager"
+    },
+    "created_at": "2026-12-01T06:00:35.031Z"
+  },
+  {
+    "id": "audit_1796104357518_glax",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Service Operations",
+    "department_name": "Service Operations",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_ops_03",
+    "old_data": {
+      "email": "service.ops@joshpetshub.com",
+      "name": "Arjun Nair"
+    },
+    "new_data": {
+      "email": "service.ops@joshpetshub.com",
+      "name": "Arjun Nair",
+      "role": "Service Operations Manager"
+    },
+    "created_at": "2026-12-01T05:52:37.518Z"
+  },
+  {
+    "id": "audit_1795862849586_xfav",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Super Administrator",
+    "department_id": "Customer Support",
+    "department_name": "Customer Support",
+    "action": "LEAVE_APPROVED",
+    "entity_type": "crm_leaves",
+    "entity_id": "lv_1795862840875_uj5n",
+    "old_data": {
+      "id": "lv_1795862840875_uj5n",
+      "staffId": "crm_usr_support_sub_01",
+      "name": "Neha Bhatt",
+      "email": "support.exec@joshpetshub.com",
+      "roleName": "Customer Support Executive",
+      "department": "Customer Support",
+      "leaveType": "Casual Leave",
+      "startDate": "2026-11-28",
+      "endDate": "2026-11-28",
+      "totalDays": 1,
+      "reason": "Family function leave test",
+      "status": "Pending",
+      "appliedOn": "2026-11-28T10:47:20.875Z",
+      "reviewedBy": null,
+      "reviewedByRole": null,
+      "reviewedAt": null
+    },
+    "new_data": {
+      "id": "lv_1795862840875_uj5n",
+      "staffId": "crm_usr_support_sub_01",
+      "name": "Neha Bhatt",
+      "email": "support.exec@joshpetshub.com",
+      "roleName": "Customer Support Executive",
+      "department": "Customer Support",
+      "leaveType": "Casual Leave",
+      "startDate": "2026-11-28",
+      "endDate": "2026-11-28",
+      "totalDays": 1,
+      "reason": "Family function leave test",
+      "status": "Approved",
+      "appliedOn": "2026-11-28T10:47:20.875Z",
+      "reviewedBy": "Super Administrator",
+      "reviewedByRole": "Super Administrator",
+      "reviewedAt": "2026-11-28T10:47:29.581Z"
+    },
+    "created_at": "2026-11-28T10:47:29.586Z"
+  },
+  {
+    "id": "audit_1795862840889_8gpi",
+    "actor_user_id": "crm_usr_support_sub_01",
+    "actor_email": "support.exec@joshpetshub.com",
+    "actor_name": "Neha Bhatt",
+    "department_id": "Customer Support",
+    "department_name": "Customer Support",
+    "action": "CREATE_LEAVE",
+    "entity_type": "crm_leaves",
+    "entity_id": "lv_1795862840875_uj5n",
+    "old_data": null,
+    "new_data": {
+      "id": "lv_1795862840875_uj5n",
+      "staffId": "crm_usr_support_sub_01",
+      "name": "Neha Bhatt",
+      "email": "support.exec@joshpetshub.com",
+      "roleName": "Customer Support Executive",
+      "department": "Customer Support",
+      "leaveType": "Casual Leave",
+      "startDate": "2026-11-28",
+      "endDate": "2026-11-28",
+      "totalDays": 1,
+      "reason": "Family function leave test",
+      "status": "Pending",
+      "appliedOn": "2026-11-28T10:47:20.875Z",
+      "reviewedBy": null,
+      "reviewedByRole": null,
+      "reviewedAt": null
+    },
+    "created_at": "2026-11-28T10:47:20.889Z"
+  },
+  {
+    "id": "audit_1795859025829_yfoc",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Operations & Administration",
+    "department_name": "Operations & Administration",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_tech_09",
+    "old_data": {
+      "email": "tech.support@joshpetshub.com",
+      "name": "Rohan Das"
+    },
+    "new_data": {
+      "email": "tech.support@joshpetshub.com",
+      "name": "Rohan Das",
+      "role": "Operations Coordinator"
+    },
+    "created_at": "2026-11-28T09:43:45.830Z"
+  },
+  {
+    "id": "audit_1795859023377_usax",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Operations & Administration",
+    "department_name": "Operations & Administration",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_tech_09",
+    "old_data": {
+      "email": "tech.support@joshpetshub.com",
+      "name": "Rohan Das"
+    },
+    "new_data": {
+      "email": "tech.support@joshpetshub.com",
+      "name": "Rohan Das",
+      "role": "Operations Coordinator"
+    },
+    "created_at": "2026-11-28T09:43:43.377Z"
+  },
+  {
+    "id": "audit_1795859022577_jyx7",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Operations & Administration",
+    "department_name": "Operations & Administration",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_tech_09",
+    "old_data": {
+      "email": "tech.support@joshpetshub.com",
+      "name": "Rohan Das"
+    },
+    "new_data": {
+      "email": "tech.support@joshpetshub.com",
+      "name": "Rohan Das",
+      "role": "Operations Coordinator"
+    },
+    "created_at": "2026-11-28T09:43:42.577Z"
+  },
+  {
+    "id": "audit_1795859022305_obpj",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Operations & Administration",
+    "department_name": "Operations & Administration",
+    "action": "UPDATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_tech_09",
+    "old_data": {
+      "email": "tech.support@joshpetshub.com",
+      "name": "Rohan Das"
+    },
+    "new_data": {
+      "email": "tech.support@joshpetshub.com",
+      "name": "Rohan Das",
+      "role": "Operations Coordinator"
+    },
+    "created_at": "2026-11-28T09:43:42.305Z"
+  },
+  {
+    "id": "audit_1795858682466_e2o3",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "CRM Operations & Administration",
+    "department_name": "CRM Operations & Administration",
+    "action": "DELETE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795858680889",
+    "old_data": {
+      "id": "crm_usr_1795858680889",
+      "name": "Delete Verify User",
+      "email": "delete.verify.1795858673565@joshpetshub.com",
+      "password": "DeleteTest@123",
+      "phone": "",
+      "roleId": "crm_role_ecommerce",
+      "role_id": "crm_role_ecommerce",
+      "roleName": "E-commerce Manager",
+      "role_name": "E-commerce Manager",
+      "department": "CRM Operations & Administration",
+      "isActive": true,
+      "is_active": true,
+      "lastLogin": null,
+      "createdAt": "2026-11-28T09:38:00.889Z",
+      "created_at": "2026-11-28T09:38:00.889Z"
+    },
+    "new_data": null,
+    "created_at": "2026-11-28T09:38:02.466Z"
+  },
+  {
+    "id": "audit_1795858680983_w7oz",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "CRM Operations & Administration",
+    "department_name": "CRM Operations & Administration",
+    "action": "CREATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795858680889",
+    "old_data": null,
+    "new_data": {
+      "name": "Delete Verify User",
+      "email": "delete.verify.1795858673565@joshpetshub.com",
+      "department": "CRM Operations & Administration",
+      "role": "E-commerce Manager"
+    },
+    "created_at": "2026-11-28T09:38:00.983Z"
+  },
+  {
+    "id": "audit_1795858400801_jnnt",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "Finance & Accounts",
+    "department_name": "Finance & Accounts",
+    "action": "DELETE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_fin_05",
+    "old_data": {
+      "id": "crm_usr_fin_05",
+      "authUserId": "auth_usr_fin_05",
+      "employeeCode": "EMP-FIN-001",
+      "fullName": "Meera Iyer",
+      "name": "Meera Iyer",
+      "email": "finance.mgr@joshpetshub.com",
+      "password": "CrmFinance@123",
+      "phone": "+91 98334 77889",
+      "departmentId": "dept_finance",
+      "department": "Finance & Accounts",
+      "designationId": "desig_finance_head",
+      "designationName": "Finance Manager",
+      "roleId": "crm_role_finance",
+      "roleName": "Finance Manager",
+      "reportingManagerId": "crm_usr_admin_01",
+      "employmentStatus": "Active",
+      "isActive": true,
+      "lastLogin": "2026-11-23T05:40:55.898Z",
+      "createdAt": "2026-11-17T06:00:00.000Z",
+      "last_login": "2026-11-23T05:40:55.898Z"
+    },
+    "new_data": null,
+    "created_at": "2026-11-28T09:33:20.801Z"
+  },
+  {
+    "id": "audit_1795857204288_uz4n",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "CRM Operations & Administration",
+    "department_name": "CRM Operations & Administration",
+    "action": "CREATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795857204215",
+    "old_data": null,
+    "new_data": {
+      "name": "Test Ecom Manager",
+      "email": "test.ecom.1795857198627@joshpetshub.com",
+      "department": "CRM Operations & Administration",
+      "role": "E-commerce Manager"
+    },
+    "created_at": "2026-11-28T09:13:24.288Z"
+  },
+  {
+    "id": "audit_1795857115335_jcz8",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "CRM Operations & Administration",
+    "department_name": "CRM Operations & Administration",
+    "action": "CREATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795857115234",
+    "old_data": null,
+    "new_data": {
+      "name": "Test Ecom Manager",
+      "email": "test.ecom.1795857109568@joshpetshub.com",
+      "department": "CRM Operations & Administration",
+      "role": "E-commerce Manager"
+    },
+    "created_at": "2026-11-28T09:11:55.335Z"
+  },
+  {
+    "id": "audit_1795857068231_ixsl",
+    "actor_user_id": "60d5ec49ad70591244000000",
+    "actor_email": "superadmin@joshpetshub.com",
+    "actor_name": "Administrator",
+    "department_id": "CRM Operations & Administration",
+    "department_name": "CRM Operations & Administration",
+    "action": "CREATE_STAFF",
+    "entity_type": "crm_users",
+    "entity_id": "crm_usr_1795857068141",
+    "old_data": null,
+    "new_data": {
+      "name": "Test Ecom Manager",
+      "email": "test.ecom.1795857059910@joshpetshub.com",
+      "department": "CRM Operations & Administration",
+      "role": "E-commerce Manager"
+    },
+    "created_at": "2026-11-28T09:11:08.231Z"
+  },
+  {
     "id": "audit_1795585771349_85ob",
     "actor_user_id": "60d5ec49ad70591244000000",
     "actor_email": "superadmin@joshpetshub.com",

@@ -13,6 +13,7 @@ import {
   createStaff,
   updateStaff,
   deleteStaff,
+  bulkUpdateShiftSchedule,
   getDashboardStats,
   getCustomers,
   addCustomerNote,
@@ -25,6 +26,7 @@ import {
   getTasks,
   createTask,
   updateTask,
+  deleteTask,
   updateTaskStatus,
   delegateTask,
   getTaskHistory,
@@ -32,7 +34,10 @@ import {
   getTaskComments,
   getNotifications,
   markNotificationRead,
+  markNotificationUnread,
   markAllNotificationsRead,
+  deleteNotification,
+  clearReadNotifications,
   getAuditLogs,
   crmAdminOrSuperAdminAuth,
   getBookings,
@@ -48,7 +53,13 @@ import {
   getPrescriptions,
   verifyPrescription,
   getTechHealth,
-  createTechIncident
+  createTechIncident,
+  getMarketingRegistrationStats,
+  updateOwnProfile,
+  changeOwnPassword,
+  sendPasswordResetLink,
+  resetPasswordByToken,
+  getFinanceAnalytics
 } from '../controllers/crmController.js';
 
 const router = express.Router();
@@ -72,6 +83,7 @@ router.get('/admin/staff', crmAdminOrSuperAdminAuth, getStaff);
 router.post('/admin/staff', crmAdminOrSuperAdminAuth, createStaff);
 router.put('/admin/staff/:id', crmAdminOrSuperAdminAuth, updateStaff);
 router.delete('/admin/staff/:id', crmAdminOrSuperAdminAuth, deleteStaff);
+router.post('/admin/shift-schedule', crmAdminOrSuperAdminAuth, bulkUpdateShiftSchedule);
 
 // 4. Common Operations Console Data
 router.get('/dashboard', getDashboardStats);
@@ -88,6 +100,7 @@ router.put('/tickets/:id', updateTicket);
 router.get('/tasks', getTasks);
 router.post('/tasks', createTask);
 router.put('/tasks/:id', updateTask);
+router.delete('/tasks/:id', deleteTask);
 router.put('/tasks/:id/status', updateTaskStatus);
 router.put('/tasks/:id/delegate', delegateTask);
 router.get('/tasks/:id/history', getTaskHistory);
@@ -97,7 +110,10 @@ router.get('/tasks/:id/comments', getTaskComments);
 // 6. Notifications & Audit Logs
 router.get('/notifications', getNotifications);
 router.put('/notifications/:id/read', markNotificationRead);
+router.put('/notifications/:id/unread', markNotificationUnread);
 router.put('/notifications/mark-all-read', markAllNotificationsRead);
+router.delete('/notifications/clear-read', clearReadNotifications);
+router.delete('/notifications/:id', deleteNotification);
 router.get('/audit-logs', crmAdminOrSuperAdminAuth, getAuditLogs);
 
 // 7. Department-Specific Operational Modules
@@ -111,6 +127,7 @@ router.put('/orders/:id/status', updateOrderStatus);
 
 // Finance Manager (Reconciliation, Payouts & Refunds)
 router.get('/finance', getFinanceOverview);
+router.get('/finance/analytics', crmAdminOrSuperAdminAuth, getFinanceAnalytics);
 router.get('/finance/payouts', getFinancePayouts);
 router.get('/finance/payouts/export', exportFinancePayoutsCsv);
 router.put('/finance/refunds/:id', processRefund);
@@ -126,5 +143,14 @@ router.put('/compliance/prescriptions/:id', verifyPrescription);
 // Technical Support Manager
 router.get('/tech/health', getTechHealth);
 router.post('/tech/incidents', createTechIncident);
+
+// Marketing Manager & SuperAdmin Registration Statistics
+router.get('/marketing/registration-stats', crmAdminOrSuperAdminAuth, getMarketingRegistrationStats);
+
+// Profile & Settings + Email Reset Link Flow (All Dashboards)
+router.put('/profile', updateOwnProfile);
+router.put('/change-password', changeOwnPassword);
+router.post('/forgot-password-link', sendPasswordResetLink);
+router.post('/reset-password-by-token', resetPasswordByToken);
 
 export default router;

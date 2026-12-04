@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { safeSetItem, safeGetItem } from '../../../../utils/safeStorage.js';
+import { guardProviderVerifiedAction } from '../../../../utils/providerVerification.js';
 import { apiRequest } from '../../../../services/api.js';
 import { getStoredHostelBookings } from '../../../../data/hostelData.js';
 import ProviderReviewsView from '../../../../components/dashboards/ProviderReviewsView.jsx';
@@ -845,6 +846,7 @@ const HostelProviderContent = ({ activeTab }) => {
   // ISSUE 2 HANDLERS: Included Amenities Modal & Removal
   // ==========================================
   const handleAddAmenity = (amenityText) => {
+    if (!guardProviderVerifiedAction(user, 'post or update hostel accommodations and amenities')) return;
     const trimmed = (amenityText || customAmenityInput).trim();
     if (!trimmed) {
       toast.error('Please enter an amenity name');
@@ -2427,6 +2429,7 @@ const HostelProviderContent = ({ activeTab }) => {
             <button 
               type="button"
               onClick={() => {
+                if (!guardProviderVerifiedAction(user, 'publish resort profile to the public boarding directory')) return;
                 saveProfileState(profile);
                 toast.success('Resort profile saved and published successfully!');
               }}

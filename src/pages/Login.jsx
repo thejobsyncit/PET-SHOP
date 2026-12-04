@@ -543,6 +543,16 @@ const Login = () => {
     }
   }, [searchParams]);
 
+  const getPostLoginTarget = (defaultPath = '/account') => {
+    try {
+      if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('joshpetshub_just_logged_out') === '1') {
+        sessionStorage.removeItem('joshpetshub_just_logged_out');
+        return defaultPath;
+      }
+    } catch (_) {}
+    return location.state?.from || defaultPath;
+  };
+
   // Auth Redirects (silently redirect already authenticated users without duplicate toasts)
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -550,12 +560,13 @@ const Login = () => {
         toast.error('Access Denied: Administrator logins must be processed via the secure Admin Gateway.');
         dispatch(logout());
       } else if (user.role === 'SERVICE_PROVIDER') {
+        try { sessionStorage.removeItem('joshpetshub_just_logged_out'); } catch (_) {}
         navigate('/provider-dashboard', { replace: true });
       } else if (isProviderRoute || (isSignUp && registerRoleTab === 'provider')) {
         // Allow accessing the clean, original service provider signup form
         return;
       } else {
-        const redirectPath = location.state?.from || '/account';
+        const redirectPath = getPostLoginTarget('/account');
         navigate(redirectPath, { replace: true });
       }
     }
@@ -563,7 +574,6 @@ const Login = () => {
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
       dispatch(clearAuthError());
     }
   }, [error, dispatch]);
@@ -610,11 +620,11 @@ const Login = () => {
     return false;
   };
 
-  // Password Complexity Validator (8-10 chars, Cap, Small, Num, Spec)
+  // Password Complexity Validator (8-32 chars, Cap, Small, Num, Spec)
   const validatePassword = (pwd) => {
     if (!pwd) return 'Password is required *';
     if (pwd.length < 8) return 'Password must be at least 8 characters *';
-    if (pwd.length > 10) return 'Password total length must not exceed 10 characters *';
+    if (pwd.length > 32) return 'Password total length must not exceed 32 characters *';
     if (!/[A-Z]/.test(pwd)) return 'Must contain at least 1 capital letter (A-Z) *';
     if (!/[a-z]/.test(pwd)) return 'Must contain at least 1 small letter (a-z) *';
     if (!/[0-9]/.test(pwd)) return 'Must contain at least 1 number (0-9) *';
@@ -971,17 +981,18 @@ const Login = () => {
         dispatch(fetchCart());
         dispatch(fetchWishlist());
         if (targetRole === 'SERVICE_PROVIDER') {
+          try { sessionStorage.removeItem('joshpetshub_just_logged_out'); } catch (_) {}
           toast.success(`🎉 Welcome to Provider Dashboard, ${loggedInUser?.name || 'Partner'}!`);
-          navigate('/provider-dashboard');
+          navigate('/provider-dashboard', { replace: true });
         } else {
           toast.success(`🎉 Welcome back, ${loggedInUser?.name || 'Pet Parent'}!`);
-          navigate(location.state?.from || '/account');
+          navigate(getPostLoginTarget('/account'), { replace: true });
         }
         return;
       } else {
         const errMsg = resultAction?.payload || 'Invalid email or password. Please verify your credentials.';
         setLoginError(errMsg);
-        toast.error(errMsg);
+        toast.error(errMsg, { id: 'login-auth-error' });
         return;
       }
     } catch (err) {
@@ -1447,25 +1458,20 @@ const Login = () => {
           setIsOtpStep(false);
           const target = (pendingUserData?.role === 'SERVICE_PROVIDER' || resultAction.payload?.user?.role === 'SERVICE_PROVIDER')
             ? '/provider-dashboard'
-            : (location.state?.from || '/account');
-          navigate(target);
+            : getPostLoginTarget('/account');
+          try { sessionStorage.removeItem('joshpetshub_just_logged_out'); } catch (_) {}
+          navigate(target, { replace: true });
         } else {
-          // Prevent double toast: only show if not already displayed
           const errMsg = resultAction?.payload || 'Login verification failed.';
-          if (errMsg && !errMsg.includes('Invalid credentials')) {
-            toast.error(errMsg);
-          }
+          toast.error(errMsg, { id: 'login-auth-error' });
         }
       } else {
-        // Handle Registration OTP Verification
+        // Handle Registration OTP Verification (preserve full uploaded govtProofDoc for backend verification)
         const sanitizedPending = { ...(pendingUserData || {}) };
-        if (sanitizedPending.govtProofDoc && typeof sanitizedPending.govtProofDoc === 'string' && sanitizedPending.govtProofDoc.length > 500) {
-          sanitizedPending.govtProofDoc = 'uploaded_doc_ref';
-        }
-        if (sanitizedPending.avatar && typeof sanitizedPending.avatar === 'string' && sanitizedPending.avatar.length > 30000) {
+        if (sanitizedPending.avatar && typeof sanitizedPending.avatar === 'string' && sanitizedPending.avatar.length > 150000) {
           sanitizedPending.avatar = '';
         }
-        if (sanitizedPending.profilePicture && typeof sanitizedPending.profilePicture === 'string' && sanitizedPending.profilePicture.length > 30000) {
+        if (sanitizedPending.profilePicture && typeof sanitizedPending.profilePicture === 'string' && sanitizedPending.profilePicture.length > 150000) {
           sanitizedPending.profilePicture = '';
         }
 
@@ -1475,9 +1481,10 @@ const Login = () => {
           toast.success(`🎉 Verification successful! Welcome ${pendingUserData?.name || 'Pet Parent'}!`);
           setIsOtpStep(false);
           if (pendingUserData?.role === 'SERVICE_PROVIDER' || resultAction.payload?.user?.role === 'SERVICE_PROVIDER') {
-            navigate('/provider-dashboard');
+            try { sessionStorage.removeItem('joshpetshub_just_logged_out'); } catch (_) {}
+            navigate('/provider-dashboard', { replace: true });
           } else {
-            navigate(location.state?.from || '/account');
+            navigate(getPostLoginTarget('/account'), { replace: true });
           }
         } else {
           const errMsg = resultAction?.payload || 'Registration could not be completed. Email may already be in use.';
@@ -2272,7 +2279,7 @@ const Login = () => {
                       <div className="relative">
                         <input
                           type={showUserPassword ? "text" : "password"}
-                          maxLength={10}
+                          maxLength={32}
                           placeholder="Password *"
                           value={userPassword}
                           onChange={(e) => {
@@ -2531,7 +2538,7 @@ const Login = () => {
                       <div className="relative">
                         <input
                           type={showProviderPassword ? "text" : "password"}
-                          maxLength={10}
+                          maxLength={32}
                           placeholder="Password *"
                           value={providerPassword}
                           onChange={(e) => {

@@ -33,14 +33,14 @@ const loadUserFromDb = async (userId, userEmail) => {
       const raw = fs.readFileSync(USERS_FILE, 'utf8');
       const users = JSON.parse(raw);
       if (Array.isArray(users)) {
-        const found = users.find(u => 
+        const found = users.find(u =>
           (userId && (u._id === userId || u.id === userId)) ||
           (userEmail && u.email && u.email.toLowerCase() === userEmail.toLowerCase())
         );
         if (found) return found;
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // 1b. Check persistent service_providers.json
   try {
@@ -48,17 +48,17 @@ const loadUserFromDb = async (userId, userEmail) => {
       const rawProv = fs.readFileSync(PROVIDERS_FILE, 'utf8');
       const providers = JSON.parse(rawProv);
       if (Array.isArray(providers)) {
-        const found = providers.find(u => 
+        const found = providers.find(u =>
           (userId && (u._id === userId || u.id === userId)) ||
           (userEmail && u.email && u.email.toLowerCase() === userEmail.toLowerCase())
         );
         if (found) return found;
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // 2. Check DEMO_ACCOUNTS
-  const demoFound = DEMO_ACCOUNTS.find(u => 
+  const demoFound = DEMO_ACCOUNTS.find(u =>
     (userId && (u._id === userId || u.id === userId)) ||
     (userEmail && u.email && u.email.toLowerCase() === userEmail.toLowerCase())
   );
@@ -71,7 +71,7 @@ const loadUserFromDb = async (userId, userEmail) => {
       const rawCrm = fs.readFileSync(crmUsersFile, 'utf8');
       const crmUsers = JSON.parse(rawCrm);
       if (Array.isArray(crmUsers)) {
-        const found = crmUsers.find(u => 
+        const found = crmUsers.find(u =>
           (userId && (u._id === userId || u.id === userId)) ||
           (userEmail && u.email && u.email.toLowerCase() === userEmail.toLowerCase())
         );
@@ -83,7 +83,7 @@ const loadUserFromDb = async (userId, userEmail) => {
         }
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // 3. Check Supabase users & service_providers tables if available with strict 1.5s timeout fallback
   if (supabase) {
@@ -110,7 +110,7 @@ const loadUserFromDb = async (userId, userEmail) => {
       };
       const result = await Promise.race([fetchDb(), timeoutPromise]);
       if (result) return result;
-    } catch (_) {}
+    } catch (_) { }
   }
 
   return null;
@@ -137,8 +137,8 @@ export const protect = async (req, res, next) => {
   }
 
   try {
-        const jwtSecret = process.env.JWT_SECRET || 'joshpetshub_prod_secure_jwt_secret_99f38e789a24c7f0b12da459e81b67f132e';
-    
+    const jwtSecret = process.env.JWT_SECRET || 'joshpetshub_prod_secure_jwt_secret_99f38e789a24c7f0b12da459e81b67f132e';
+
     let userId;
     let userEmail;
     try {
@@ -344,6 +344,18 @@ export const canManageProducts = (req, res, next) => {
     return next();
   }
   if (req.user.role === 'SERVICE_PROVIDER') {
+    const isVerified = Boolean(
+      req.user.verificationStatus === 'Verified' ||
+      req.user.verification_status === 'Verified' ||
+      req.user.isVerified === true
+    );
+    if (!isVerified) {
+      return res.status(403).json({
+        success: false,
+        code: 'PROVIDER_NOT_VERIFIED',
+        message: 'Account Verification Pending: SuperAdmin approval is required before posting products or services.'
+      });
+    }
     const cat = (req.user.serviceCategory || '').toLowerCase();
     if (cat.includes('product') || cat.includes('seller') || cat.includes('store') || cat.includes('shop') || cat === '') {
       return next();

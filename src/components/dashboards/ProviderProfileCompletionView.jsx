@@ -414,6 +414,7 @@ export default function ProviderProfileCompletionView({
 
       const payload = {
         ...formData,
+        govtProofDoc: formData.govtProofDoc && formData.govtProofDoc !== 'uploaded_doc_ref' ? formData.govtProofDoc : undefined,
         mobile: phoneToKeep,
         phone: phoneToKeep,
         location: `${formData.city}, ${formData.state}`,

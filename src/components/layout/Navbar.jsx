@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Search, Heart, ShoppingBag, ShoppingCart, Store, Menu, X, ChevronDown, User, LogOut, PawPrint, Briefcase, Lock, ShieldAlert, Home, Scissors, Footprints, Truck, GraduationCap, Stethoscope } from 'lucide-react';
+import { Search, Heart, ShoppingBag, ShoppingCart, Store, Menu, X, ChevronDown, User, LogOut, PawPrint, Briefcase, Lock, ShieldAlert, Home, Scissors, Footprints, Truck, GraduationCap, Stethoscope, Bell } from 'lucide-react';
 import SearchOverlay from './SearchOverlay.jsx';
 import CartDrawer from './CartDrawer.jsx';
 import { logout, openAuthModal } from '../../store/slices/authSlice.js';
@@ -26,6 +26,7 @@ const Navbar = () => {
   const [mobileExpanded, setMobileExpanded] = useState('');
 
   const [announcements, setAnnouncements] = useState([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [announcementSettings, setAnnouncementSettings] = useState({
     isEnabled: true,
     speed: 'normal',
@@ -198,7 +199,7 @@ const Navbar = () => {
   const petsDropdownRef = useRef(null);
   const servicesDropdownRef = useRef(null);
 
-  const { isAuthenticated: rawIsAuthenticated, user: rawUser } = useSelector((state) => state.auth);
+  const { isAuthenticated: rawIsAuthenticated, isRestoringSession, user: rawUser } = useSelector((state) => state.auth);
   const [isGuestPreview, setIsGuestPreview] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -258,6 +259,25 @@ const Navbar = () => {
     };
   }, [dispatch]);
 
+  useEffect(() => {
+    const loadUnread = () => {
+      if (!isAuthenticated) {
+        setUnreadNotifications(0);
+        return;
+      }
+      apiRequest('/notifications')
+        .then((res) => {
+          if (res?.success) {
+            setUnreadNotifications(Number(res.unreadCount) || 0);
+          }
+        })
+        .catch(() => {});
+    };
+    loadUnread();
+    window.addEventListener('notifications-updated', loadUnread);
+    return () => window.removeEventListener('notifications-updated', loadUnread);
+  }, [isAuthenticated, location.pathname]);
+
   // Monitor scroll for compact header transitions with RAF and passive listener
   useEffect(() => {
     let ticking = false;
@@ -303,7 +323,7 @@ const Navbar = () => {
   const handleConfirmLogout = () => {
     setShowLogoutModal(false);
     dispatch(logout());
-    navigate('/');
+    navigate('/', { replace: true });
     toast.success('Logged out successfully.');
   };
 
@@ -759,7 +779,7 @@ const Navbar = () => {
                 className="hidden md:block p-1 text-white hover:text-accent-light transition relative cursor-pointer"
                 title="Open Cart"
               >
-                <ShoppingBag size={18} />
+                <ShoppingCart size={18} strokeWidth={1.75} />
                 {cartItems.length > 0 && (
                   <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-white text-primary font-bold text-[8px] flex items-center justify-center rounded-full">
                     {cartItems.reduce((sum, i) => sum + i.quantity, 0)}
@@ -767,9 +787,29 @@ const Navbar = () => {
                 )}
               </button>
 
+              {isAuthenticated && (
+                <Link
+                  to="/notifications"
+                  className={`p-1 text-white hover:text-accent-light transition relative flex items-center justify-center ${
+                    isActive('/notifications') ? 'text-accent-light' : ''
+                  }`}
+                  title="Notifications"
+                  aria-label="Notifications"
+                >
+                  <Bell size={18} strokeWidth={1.75} />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 bg-amber-400 text-primary font-extrabold text-[8px] flex items-center justify-center rounded-full">
+                      {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                    </span>
+                  )}
+                </Link>
+              )}
+
               {/* Desktop Auth Buttons (lg+) */}
               <div className="hidden lg:flex items-center gap-3">
-                {isAuthenticated ? (
+                {isRestoringSession ? (
+                  <div className="w-24 h-8 rounded-md bg-white/10 animate-pulse" />
+                ) : isAuthenticated ? (
                   <>
                     <Link
                       to={user?.role === 'SERVICE_PROVIDER' ? '/provider-dashboard' : '/account'}
@@ -808,7 +848,9 @@ const Navbar = () => {
 
               {/* Mobile Auth & Logout Controls (< lg) */}
               <div className="flex lg:hidden items-center gap-1.5 ml-0.5">
-                {isAuthenticated ? (
+                {isRestoringSession ? (
+                  <div className="w-16 h-7 rounded bg-white/10 animate-pulse" />
+                ) : isAuthenticated ? (
                   <>
                     <Link
                       to={user?.role === 'SERVICE_PROVIDER' ? '/provider-dashboard' : '/account'}
@@ -1099,20 +1141,19 @@ const Navbar = () => {
         </div>
       )}
 
-      {/* MOBILE BOTTOM NAVIGATION BAR (App-like feel) */}
-      <div className="lg:hidden fixed bottom-0 left-0 w-full bg-white border-t border-slate-200 z-50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
-        <div className="flex justify-around items-center h-16 px-2">
-          <Link to="/" className={`flex flex-col items-center justify-center w-full h-full gap-1 ${isActive('/') ? 'text-primary' : 'text-slate-400'}`}>
-            <Home size={20} className={isActive('/') ? 'fill-primary/20' : ''} />
-            <span className="text-[10px] font-bold">Home</span>
+      {/* MOBILE BOTTOM NAVIGATION BAR */}
+      <div className="lg:hidden fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 z-50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div className="grid grid-cols-5 items-center h-16 px-1">
+          <Link to="/" className={`flex flex-col items-center justify-center h-full gap-1 transition ${isActive('/') ? 'text-primary' : 'text-slate-400 hover:text-slate-600'}`}>
+            <Home size={20} strokeWidth={isActive('/') ? 2.25 : 1.75} />
+            <span className="text-[10px] font-bold leading-none">Home</span>
           </Link>
           
-          <Link to="/shop" className={`flex flex-col items-center justify-center w-full h-full gap-1 ${isActive('/shop') ? 'text-primary' : 'text-slate-400'}`}>
-            <Store size={20} className={isActive('/shop') ? 'fill-primary/20' : ''} />
-            <span className="text-[10px] font-bold">Shop</span>
+          <Link to="/shop" className={`flex flex-col items-center justify-center h-full gap-1 transition ${isActive('/shop') ? 'text-primary' : 'text-slate-400 hover:text-slate-600'}`}>
+            <Store size={20} strokeWidth={isActive('/shop') ? 2.25 : 1.75} />
+            <span className="text-[10px] font-bold leading-none">Shop</span>
           </Link>
 
-          {/* Center Floating Cart Button */}
           <button 
             type="button"
             onClick={() => {
@@ -1126,30 +1167,34 @@ const Navbar = () => {
                 setIsCartOpen(true);
               }
             }}
-            className="relative flex flex-col items-center justify-center shrink-0 -mt-8 bg-primary text-white w-[60px] h-[60px] rounded-full shadow-[0_8px_25px_rgba(0,0,0,0.15)] border-[5px] border-white active:scale-95 transition-transform z-50 cursor-pointer"
+            className={`relative flex flex-col items-center justify-center h-full gap-1 transition cursor-pointer ${isCartOpen ? 'text-primary' : 'text-slate-600 hover:text-primary'}`}
+            aria-label="Cart"
           >
-            <ShoppingCart size={22} className="relative z-10" />
-            {cartItems.length > 0 && (
-              <span className="absolute top-0 right-0 bg-accent text-primary text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border border-white z-20">
-                {cartItems.reduce((sum, i) => sum + i.quantity, 0)}
-              </span>
-            )}
+            <div className="relative flex items-center justify-center">
+              <ShoppingCart size={20} strokeWidth={1.9} />
+              {cartItems.length > 0 && (
+                <span className="absolute -top-1.5 -right-2 bg-accent text-white text-[9px] font-extrabold min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full border border-white">
+                  {cartItems.reduce((sum, i) => sum + i.quantity, 0)}
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] font-bold leading-none">Cart</span>
           </button>
 
-          <Link to="/pets" className={`flex flex-col items-center justify-center w-full h-full gap-1 ${isActive('/pets') ? 'text-primary' : 'text-slate-400'}`}>
-            <PawPrint size={20} className={isActive('/pets') ? 'fill-primary/20' : ''} />
-            <span className="text-[10px] font-bold">Pets</span>
+          <Link to="/pets" className={`flex flex-col items-center justify-center h-full gap-1 transition ${isActive('/pets') ? 'text-primary' : 'text-slate-400 hover:text-slate-600'}`}>
+            <PawPrint size={20} strokeWidth={isActive('/pets') ? 2.25 : 1.75} />
+            <span className="text-[10px] font-bold leading-none">Pets</span>
           </Link>
 
           {isAuthenticated ? (
-            <Link to={user?.role === 'SERVICE_PROVIDER' ? '/provider-dashboard' : '/account'} className={`flex flex-col items-center justify-center w-full h-full gap-1 ${isActive('/account') || isActive('/provider-dashboard') ? 'text-primary' : 'text-slate-400'}`}>
-              <User size={20} className={isActive('/account') || isActive('/provider-dashboard') ? 'fill-primary/20' : ''} />
-              <span className="text-[10px] font-bold">Profile</span>
+            <Link to={user?.role === 'SERVICE_PROVIDER' ? '/provider-dashboard' : '/account'} className={`flex flex-col items-center justify-center h-full gap-1 transition ${isActive('/account') || isActive('/provider-dashboard') ? 'text-primary' : 'text-slate-400 hover:text-slate-600'}`}>
+              <User size={20} strokeWidth={isActive('/account') || isActive('/provider-dashboard') ? 2.25 : 1.75} />
+              <span className="text-[10px] font-bold leading-none">Profile</span>
             </Link>
           ) : (
-            <Link to="/login" className="flex flex-col items-center justify-center w-full h-full gap-1 text-slate-400">
-              <User size={20} />
-              <span className="text-[10px] font-bold">Login</span>
+            <Link to="/login" className={`flex flex-col items-center justify-center h-full gap-1 transition ${isActive('/login') ? 'text-primary' : 'text-slate-400 hover:text-slate-600'}`}>
+              <User size={20} strokeWidth={1.75} />
+              <span className="text-[10px] font-bold leading-none">Login</span>
             </Link>
           )}
         </div>

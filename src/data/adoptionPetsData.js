@@ -72,7 +72,7 @@ export const POPULAR_BREEDS = [
   { name: 'Lovebird', count: 19, type: 'birds' }
 ];
 
-export { INDIAN_STATES_CITIES, INDIAN_STATES_DISTRICTS } from './indiaLocations.js';
+export { INDIAN_STATES_CITIES, INDIAN_STATES_DISTRICTS, ALL_INDIAN_CITIES, getCitiesForState } from './indiaLocations.js';
 
 export const DEFAULT_ADOPTION_PETS = [
   {
@@ -467,20 +467,19 @@ export const recordUserFreeAdoption = (user, pet) => {
       adopted: Boolean(pet.adopted || pet.status === 'Adopted')
     };
 
-    // Filter out previous record if any
+    // Filter out previous record if any (strictly by userId or email)
     const filtered = registry.filter((r) => {
       if (!r) return false;
-      const rId = String(r.userId || '');
-      const rEmail = String(r.userEmail || '').toLowerCase();
-      const rPhone = String(r.userPhone || '').replace(/\D/g, '');
+      const rId = String(r.userId || '').trim();
+      const rEmail = String(r.userEmail || '').toLowerCase().trim();
 
-      const idMatch = userId && rId && rId === userId;
-      const emailMatch = userEmail && rEmail && rEmail === userEmail;
-      const phoneMatch = userPhone.length >= 10 && rPhone && (
-        rPhone === userPhone || rPhone.endsWith(userPhone) || userPhone.endsWith(rPhone)
-      );
+      if (userEmail && rEmail && userEmail !== rEmail) return true;
+      if (userId && userId !== 'usr-custom' && rId && rId !== 'usr-custom' && userId !== rId) return true;
 
-      return !(idMatch || emailMatch || phoneMatch);
+      const idMatch = Boolean(userId && userId !== 'usr-custom' && rId && rId === userId);
+      const emailMatch = Boolean(userEmail && rEmail && rEmail === userEmail);
+
+      return !(idMatch || emailMatch);
     });
 
     filtered.push(record);
@@ -502,21 +501,20 @@ export const getUserActiveFreePet = (user) => {
   const userEmail = String(user.email || '').toLowerCase().trim();
   const userPhone = String(user.mobile || user.phone || '').replace(/\D/g, '');
 
-  // 1. Check registry first (100% reliable)
+  // 1. Check registry first (100% reliable, strictly by userId or email)
   const registry = getFreeAdoptionRegistry();
   const regMatch = registry.find((r) => {
     if (!r || r.adopted) return false;
-    const rId = String(r.userId || '');
-    const rEmail = String(r.userEmail || '').toLowerCase();
-    const rPhone = String(r.userPhone || '').replace(/\D/g, '');
+    const rId = String(r.userId || '').trim();
+    const rEmail = String(r.userEmail || '').toLowerCase().trim();
 
-    const idMatch = userId && rId && rId === userId;
-    const emailMatch = userEmail && rEmail && rEmail === userEmail;
-    const phoneMatch = userPhone.length >= 10 && rPhone && (
-      rPhone === userPhone || rPhone.endsWith(userPhone) || userPhone.endsWith(rPhone)
-    );
+    if (userEmail && rEmail && userEmail !== rEmail) return false;
+    if (userId && userId !== 'usr-custom' && rId && rId !== 'usr-custom' && userId !== rId) return false;
 
-    return idMatch || emailMatch || phoneMatch;
+    const idMatch = Boolean(userId && userId !== 'usr-custom' && rId && rId === userId);
+    const emailMatch = Boolean(userEmail && rEmail && rEmail === userEmail);
+
+    return idMatch || emailMatch;
   });
 
   if (regMatch) {
@@ -540,19 +538,16 @@ export const getUserActiveFreePet = (user) => {
   const petMatch = allPets.find((pet) => {
     if (!pet || pet.adopted || pet.status === 'Adopted') return false;
 
-    const petOwnerId = String(pet.ownerId || '');
+    const petOwnerId = String(pet.ownerId || '').trim();
     const petOwnerEmail = String(pet.ownerEmail || '').toLowerCase().trim();
-    const petOwnerPhone = String(pet.ownerPhone || pet.parentContact || '').replace(/\D/g, '');
 
-    const idMatch = userId && petOwnerId && petOwnerId === userId;
-    const emailMatch = userEmail && petOwnerEmail && petOwnerEmail === userEmail;
-    const phoneMatch = userPhone.length >= 10 && petOwnerPhone && (
-      petOwnerPhone === userPhone ||
-      petOwnerPhone.endsWith(userPhone) ||
-      userPhone.endsWith(petOwnerPhone)
-    );
+    if (userEmail && petOwnerEmail && userEmail !== petOwnerEmail) return false;
+    if (userId && userId !== 'usr-custom' && petOwnerId && petOwnerId !== 'usr-custom' && userId !== petOwnerId) return false;
 
-    return idMatch || emailMatch || phoneMatch;
+    const idMatch = Boolean(userId && userId !== 'usr-custom' && petOwnerId && petOwnerId === userId);
+    const emailMatch = Boolean(userEmail && petOwnerEmail && petOwnerEmail === userEmail);
+
+    return idMatch || emailMatch;
   });
 
   return petMatch || null;
@@ -848,19 +843,16 @@ export const getUserAdoptionApplications = (user) => {
 
     return all.filter((app) => {
       if (!app) return false;
-      const appUserId = String(app.applicantId || '');
+      const appUserId = String(app.applicantId || '').trim();
       const appEmail = String(app.applicantEmail || '').toLowerCase().trim();
-      const appPhoneClean = String(app.applicantPhone || '').replace(/\D/g, '');
 
-      const idMatch = userId && appUserId && appUserId === userId;
-      const emailMatch = userEmail && appEmail && appEmail === userEmail;
-      const phoneMatch = userPhoneClean.length >= 10 && appPhoneClean && (
-        appPhoneClean === userPhoneClean ||
-        appPhoneClean.endsWith(userPhoneClean) ||
-        userPhoneClean.endsWith(appPhoneClean)
-      );
+      if (userEmail && appEmail && userEmail !== appEmail) return false;
+      if (userId && userId !== 'usr-custom' && appUserId && appUserId !== 'usr-custom' && userId !== appUserId) return false;
 
-      return idMatch || emailMatch || phoneMatch;
+      const idMatch = Boolean(userId && userId !== 'usr-custom' && appUserId && appUserId === userId);
+      const emailMatch = Boolean(userEmail && appEmail && appEmail === userEmail);
+
+      return idMatch || emailMatch;
     });
   } catch (e) {
     console.error('Error in getUserAdoptionApplications:', e);
@@ -881,17 +873,14 @@ export const getGuardianListedPets = (user) => {
       if (!pet) return false;
       const petOwnerId = String(pet.ownerId || pet.userId || pet.creatorId || '').trim();
       const petOwnerEmail = String(pet.ownerEmail || pet.email || '').toLowerCase().trim();
-      const petOwnerPhone = String(pet.ownerPhone || pet.parentContact || pet.mobile || pet.phone || '').replace(/\D/g, '');
 
-      const idMatch = userId && petOwnerId && petOwnerId === userId;
-      const emailMatch = userEmail && petOwnerEmail && petOwnerEmail === userEmail;
-      const phoneMatch = userPhoneClean.length >= 10 && petOwnerPhone && (
-        petOwnerPhone === userPhoneClean ||
-        petOwnerPhone.endsWith(userPhoneClean) ||
-        userPhoneClean.endsWith(petOwnerPhone)
-      );
+      if (userEmail && petOwnerEmail && userEmail !== petOwnerEmail) return false;
+      if (userId && userId !== 'usr-custom' && petOwnerId && petOwnerId !== 'usr-custom' && userId !== petOwnerId) return false;
 
-      return idMatch || emailMatch || phoneMatch;
+      const idMatch = Boolean(userId && userId !== 'usr-custom' && petOwnerId && petOwnerId === userId);
+      const emailMatch = Boolean(userEmail && petOwnerEmail && petOwnerEmail === userEmail);
+
+      return idMatch || emailMatch;
     });
 
     // Also include any active pets in Free Adoption Registry for this user
@@ -901,17 +890,14 @@ export const getGuardianListedPets = (user) => {
         if (!r) return false;
         const rId = String(r.userId || '').trim();
         const rEmail = String(r.userEmail || '').toLowerCase().trim();
-        const rPhone = String(r.userPhone || '').replace(/\D/g, '');
 
-        const idMatch = userId && rId && rId === userId;
-        const emailMatch = userEmail && rEmail && rEmail === userEmail;
-        const phoneMatch = userPhoneClean.length >= 10 && rPhone && (
-          rPhone === userPhoneClean ||
-          rPhone.endsWith(userPhoneClean) ||
-          userPhoneClean.endsWith(rPhone)
-        );
+        if (userEmail && rEmail && userEmail !== rEmail) return false;
+        if (userId && userId !== 'usr-custom' && rId && rId !== 'usr-custom' && userId !== rId) return false;
 
-        return idMatch || emailMatch || phoneMatch;
+        const idMatch = Boolean(userId && userId !== 'usr-custom' && rId && rId === userId);
+        const emailMatch = Boolean(userEmail && rEmail && rEmail === userEmail);
+
+        return idMatch || emailMatch;
       });
 
       regMatches.forEach((reg) => {
@@ -1062,20 +1048,17 @@ export const getGuardianAdoptionApplications = (user) => {
         return true;
       }
 
-      // Check guardian contact or ID match
+      // Check guardian contact or ID match (strictly by userId or email)
       const gId = String(app.guardianId || '').trim();
       const gEmail = String(app.guardianEmail || '').toLowerCase().trim();
-      const gPhoneClean = String(app.guardianPhone || '').replace(/\D/g, '');
 
-      const idMatch = userId && gId && gId === userId;
-      const emailMatch = userEmail && gEmail && gEmail === userEmail;
-      const phoneMatch = userPhoneClean.length >= 10 && gPhoneClean && (
-        gPhoneClean === userPhoneClean ||
-        gPhoneClean.endsWith(userPhoneClean) ||
-        userPhoneClean.endsWith(gPhoneClean)
-      );
+      if (userEmail && gEmail && userEmail !== gEmail) return false;
+      if (userId && userId !== 'usr-custom' && gId && gId !== 'usr-custom' && userId !== gId) return false;
 
-      return idMatch || emailMatch || phoneMatch;
+      const idMatch = Boolean(userId && userId !== 'usr-custom' && gId && gId === userId);
+      const emailMatch = Boolean(userEmail && gEmail && gEmail === userEmail);
+
+      return idMatch || emailMatch;
     });
   } catch (e) {
     console.error('Error in getGuardianAdoptionApplications:', e);

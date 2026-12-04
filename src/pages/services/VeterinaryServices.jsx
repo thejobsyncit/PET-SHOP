@@ -45,7 +45,7 @@ import {
   getStoredVetDoctors,
   saveVetAppointment
 } from '../../data/veterinaryData.js';
-import { INDIAN_STATES_CITIES } from '../../data/adoptionPetsData.js';
+import { INDIAN_STATES_CITIES, getCitiesForState } from '../../data/adoptionPetsData.js';
 import ServiceAccessLock, { isServicePathLockedForUser } from '../../components/ui/ServiceAccessLock.jsx';
 import { handleServiceAction } from '../../components/widgets/ServicePackageAccessModal.jsx';
 import ScrollReveal from '../../components/ui/ScrollReveal.jsx';
@@ -90,7 +90,7 @@ export default function VeterinaryServices() {
   const [heroState, setHeroState] = useState('All States');
   const [heroCity, setHeroCity] = useState('All Cities');
   const [heroPetType, setHeroPetType] = useState('All Pets');
-  const [heroAvailableCities, setHeroAvailableCities] = useState(['All Cities']);
+  const [heroAvailableCities, setHeroAvailableCities] = useState(() => getCitiesForState('All States'));
 
   // Dedicated Filter Sidebar state
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -104,7 +104,7 @@ export default function VeterinaryServices() {
   const [userLocation, setUserLocation] = useState(() => getStoredUserLocation());
   const [radiusKm, setRadiusKm] = useState(25);
   const [viewMode, setViewMode] = useState('list');
-  const [availableCities, setAvailableCities] = useState(['All Cities']);
+  const [availableCities, setAvailableCities] = useState(() => getCitiesForState('All States'));
   const [emergencyOnly, setEmergencyOnly] = useState(false);
   const [homeVisitOnly, setHomeVisitOnly] = useState(false);
 
@@ -157,26 +157,16 @@ export default function VeterinaryServices() {
   const handleHeroStateChange = (e) => {
     const st = e.target.value;
     setHeroState(st);
-    if (st === 'All States' || !INDIAN_STATES_CITIES[st]) {
-      setHeroAvailableCities(['All Cities']);
-      setHeroCity('All Cities');
-    } else {
-      setHeroAvailableCities(['All Cities', ...INDIAN_STATES_CITIES[st]]);
-      setHeroCity('All Cities');
-    }
+    setHeroAvailableCities(getCitiesForState(st));
+    setHeroCity('All Cities');
   };
 
   // Update Sidebar Cities when Sidebar State changes
   const handleSidebarStateChange = (e) => {
     const st = e.target.value;
     setSelectedState(st);
-    if (st === 'All States' || !INDIAN_STATES_CITIES[st]) {
-      setAvailableCities(['All Cities']);
-      setSelectedCity('All Cities');
-    } else {
-      setAvailableCities(['All Cities', ...INDIAN_STATES_CITIES[st]]);
-      setSelectedCity('All Cities');
-    }
+    setAvailableCities(getCitiesForState(st));
+    setSelectedCity('All Cities');
   };
 
   // Sync Hero Search into Filter Sidebar
@@ -184,7 +174,7 @@ export default function VeterinaryServices() {
     e.preventDefault();
     if (heroState !== 'All States') {
       setSelectedState(heroState);
-      setAvailableCities(['All Cities', ...(INDIAN_STATES_CITIES[heroState] || [])]);
+      setAvailableCities(getCitiesForState(heroState));
     }
     if (heroCity !== 'All Cities') {
       setSelectedCity(heroCity);
@@ -600,7 +590,7 @@ export default function VeterinaryServices() {
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 rounded-xl focus:outline-none focus:border-[#1D3B2E] cursor-pointer appearance-none"
                 >
                   <option value="All States">-Select State-</option>
-                  {Object.keys(INDIAN_STATES_CITIES).map((st) => (
+                  {Object.keys(INDIAN_STATES_CITIES).filter((st) => st !== 'All States').map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
@@ -879,7 +869,7 @@ export default function VeterinaryServices() {
                         className="w-full bg-stone-50 border border-stone-200 text-xs rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-[#1D3B2E] cursor-pointer appearance-none pr-8 font-semibold"
                       >
                         <option value="All States">All States</option>
-                        {Object.keys(INDIAN_STATES_CITIES).map((st) => (
+                        {Object.keys(INDIAN_STATES_CITIES).filter((st) => st !== 'All States').map((st) => (
                           <option key={st} value={st}>
                             {st}
                           </option>

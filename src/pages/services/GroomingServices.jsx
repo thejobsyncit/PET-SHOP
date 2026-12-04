@@ -15,7 +15,7 @@ import {
   getStoredGroomingProviders,
   saveGroomingBooking
 } from '../../data/groomingData.js';
-import { INDIAN_STATES_CITIES } from '../../data/adoptionPetsData.js';
+import { INDIAN_STATES_CITIES, getCitiesForState } from '../../data/adoptionPetsData.js';
 import { apiRequest } from '../../services/api.js';
 import ScrollReveal from '../../components/ui/ScrollReveal.jsx';
 import ServiceAccessLock, { isServicePathLockedForUser } from '../../components/ui/ServiceAccessLock.jsx';
@@ -160,10 +160,7 @@ const GroomingServices = () => {
 
   // Update available cities when state changes
   const availableCities = useMemo(() => {
-    if (selectedState === 'All States' || !INDIAN_STATES_CITIES[selectedState]) {
-      return ['All Cities'];
-    }
-    return ['All Cities', ...INDIAN_STATES_CITIES[selectedState]];
+    return getCitiesForState(selectedState);
   }, [selectedState]);
 
   // Handle State selection change

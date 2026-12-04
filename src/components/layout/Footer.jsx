@@ -16,7 +16,7 @@ const Footer = ({ compact = false }) => {
 
   if (compact) {
     return (
-      <footer className="bg-primary text-secondary border-t border-white/10 py-5 px-4 sm:px-6 lg:px-8 mt-auto z-10 shrink-0">
+      <footer className="bg-primary text-secondary border-t border-white/10 pt-5 pb-24 lg:pb-5 px-4 sm:px-6 lg:px-8 mt-auto z-10 shrink-0">
         <div className="max-w-7xl mx-auto space-y-4">
           
           {/* Top Row: Brand & Contacts | Shop | Company | Newsletter */}
@@ -130,7 +130,7 @@ const Footer = ({ compact = false }) => {
   }
 
   return (
-    <footer className="bg-primary text-secondary border-t border-white/5 pt-16 pb-8 px-4 md:px-8 mt-auto">
+    <footer className="bg-primary text-secondary border-t border-white/5 pt-16 pb-24 lg:pb-8 px-4 md:px-8 mt-auto">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-12">
 
         {/* Brand Column */}

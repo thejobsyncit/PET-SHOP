@@ -15,7 +15,7 @@ const DEMO_SKU_INVENTORY = [
   { sku: 'BIO-GROOM-SHAMP', name: 'Bio-Groom Natural Oatmeal Anti-Itch Shampoo', category: 'Grooming Supplies', stock: 26, minAlert: 8, price: 799, status: 'In Stock' }
 ];
 
-const EcommerceManagerView = ({ crmToken }) => {
+const EcommerceManagerView = ({ crmToken, hideInventory = false }) => {
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'inventory'
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +95,7 @@ const EcommerceManagerView = ({ crmToken }) => {
   return (
     <div className="space-y-6">
       {/* Top Department Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className={`grid grid-cols-1 ${hideInventory ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-4`}>
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
             Store Gross Merchandise Value (GMV)
@@ -126,15 +126,17 @@ const EcommerceManagerView = ({ crmToken }) => {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            SKU Low Stock Warning
-          </span>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-serif font-black text-rose-600">{lowStockCount} SKUs</span>
-            <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Reorder Needed</span>
+        {!hideInventory && (
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              SKU Low Stock Warning
+            </span>
+            <div className="flex items-baseline justify-between">
+              <span className="text-2xl font-serif font-black text-rose-600">{lowStockCount} SKUs</span>
+              <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Reorder Needed</span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Tabs & Search Filter */}
@@ -149,15 +151,17 @@ const EcommerceManagerView = ({ crmToken }) => {
           >
             <Truck size={14} /> Order Fulfillment ({orders.length})
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('inventory')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-              activeTab === 'inventory' ? 'bg-[#D97706] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Package size={14} /> SKU Inventory & Alerts ({DEMO_SKU_INVENTORY.length})
-          </button>
+          {!hideInventory && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('inventory')}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                activeTab === 'inventory' ? 'bg-[#D97706] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Package size={14} /> SKU Inventory & Alerts ({DEMO_SKU_INVENTORY.length})
+            </button>
+          )}
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -284,7 +288,7 @@ const EcommerceManagerView = ({ crmToken }) => {
       )}
 
       {/* TAB 2: SKU INVENTORY MONITOR */}
-      {activeTab === 'inventory' && (
+      {!hideInventory && activeTab === 'inventory' && (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-3 border-b border-slate-200 flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700">Real-time Warehouse SKU Stocks</span>

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { CreditCard, Truck, CircleCheck, ChevronRight, ShoppingBag, ClipboardList, Download, Zap, AlertCircle, Tag, Check, X, Sparkles } from 'lucide-react';
-import { clearCartAPI, calculateTotals, applyCouponCode, removeCoupon } from '../../store/slices/cartSlice.js';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { CreditCard, Truck, CircleCheck, ChevronRight, ShoppingBag, ClipboardList, Download, Zap, AlertCircle, Tag, Check, X, Sparkles, Plus, Minus, Trash2, Calendar } from 'lucide-react';
+import { clearCartAPI, calculateTotals, applyCouponCode, removeCoupon, updateCartQuantityAPI, removeFromCartAPI } from '../../store/slices/cartSlice.js';
 import { fetchProducts } from '../../store/slices/productSlice.js';
 import { apiRequest } from '../../services/api.js';
 import { downloadBill } from '../../utils/billGenerator.js';
@@ -23,26 +23,64 @@ const Checkout = () => {
     (sessionStorage.getItem('joshpetshub_buynow_active') === 'true' && sessionStorage.getItem('joshpetshub_buynow_item'))
   );
 
+  const { products } = useSelector((state) => state.product);
+  const [buyNowQtyOverride, setBuyNowQtyOverride] = useState(null);
+
   const buyNowItem = useMemo(() => {
+    let base = null;
     if (location.state?.buyNowItem) {
-      return location.state.buyNowItem;
-    }
-    if (isBuyNow) {
+      base = location.state.buyNowItem;
+    } else if (isBuyNow) {
       try {
         const saved = sessionStorage.getItem('joshpetshub_buynow_item');
-        if (saved) return JSON.parse(saved);
+        if (saved) base = JSON.parse(saved);
       } catch (_) {}
     }
-    return null;
-  }, [location.state, isBuyNow]);
+    if (!base) return null;
+    return buyNowQtyOverride !== null ? { ...base, quantity: buyNowQtyOverride } : base;
+  }, [location.state, isBuyNow, buyNowQtyOverride]);
 
-  // Determine active checkout items and pricing
+  const getCheckoutItemStock = (item) => {
+    const p = item?.product;
+    if (!p) return 0;
+    const isPet = Boolean(p.itemType !== 'product' && (p.isPet === true || p.itemType === 'pet' || p.itemType === 'adoption' || p.breed));
+    if (isPet) {
+      const st = String(p.status || '').toLowerCase();
+      return st === 'sold out' || st === 'adopted' || p.isSoldOut ? 0 : 1;
+    }
+    const idStr = String(p._id || p.id || '');
+    const liveMatch = (products || []).find((lp) => String(lp._id || lp.id || '') === idStr);
+    const rawStock = liveMatch && liveMatch.stock !== undefined && liveMatch.stock !== null ? liveMatch.stock : p.stock;
+    if (typeof rawStock === 'number') return Math.max(0, rawStock);
+    if (rawStock !== undefined && rawStock !== null && !isNaN(Number(rawStock))) return Math.max(0, Number(rawStock));
+    return 999;
+  };
+
+  // Automatically exclude/remove sold-out items from cart checkout
+  useEffect(() => {
+    if (isBuyNow || !Array.isArray(cartItems) || cartItems.length === 0) return;
+    const soldOut = cartItems.filter((it) => getCheckoutItemStock(it) <= 0 || it.product?.isSoldOut);
+    if (soldOut.length > 0) {
+      soldOut.forEach((it) => {
+        const pid = it.product?._id || it.product?.id;
+        if (pid) dispatch(removeFromCartAPI(pid));
+      });
+      toast('Unavailable/sold-out products were automatically removed from your checkout.', { icon: 'ℹ️', id: 'checkout-soldout-removed' });
+    }
+  }, [cartItems, products, isBuyNow, dispatch]);
+
+  // Determine active checkout items and pricing (only available products)
   const items = useMemo(() => {
     if (isBuyNow && buyNowItem?.product) {
-      return [buyNowItem];
+      return getCheckoutItemStock(buyNowItem) > 0 ? [buyNowItem] : [];
     }
-    return cartItems;
-  }, [isBuyNow, buyNowItem, cartItems]);
+    return (cartItems || []).filter((it) => getCheckoutItemStock(it) > 0 && !it.product?.isSoldOut);
+  }, [isBuyNow, buyNowItem, cartItems, products]);
+
+  const totalItemCount = useMemo(
+    () => items.reduce((acc, it) => acc + (Math.max(1, parseInt(it.quantity, 10) || 1)), 0),
+    [items]
+  );
 
   const pricing = useMemo(() => {
     if (isBuyNow && buyNowItem?.product) {
@@ -331,7 +369,19 @@ const Checkout = () => {
           <div className="border-t border-b border-beige py-4 text-xs space-y-2 max-w-md mx-auto text-left">
             <div className="flex justify-between">
               <span className="text-gray-400 font-medium">Shipping Status:</span>
-              <span className="font-bold text-accent uppercase">{confirmedOrder.shippingStatus}</span>
+              <span className="font-bold text-accent uppercase">{confirmedOrder.shippingStatus || confirmedOrder.shipping_status || 'Pending'}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-400 font-medium flex items-center gap-1">
+                <Calendar size={13} className="text-emerald-600" /> Expected Delivery Date:
+              </span>
+              <span className="font-bold text-emerald-700">
+                {new Date(
+                  confirmedOrder.expectedDeliveryDate ||
+                  confirmedOrder.expected_delivery_date ||
+                  (new Date(confirmedOrder.createdAt || confirmedOrder.created_at || Date.now()).getTime() + 5 * 86400000)
+                ).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+              </span>
             </div>
             {confirmedOrder.pricing?.discount > 0 && (
               <div className="flex justify-between text-emerald-700 font-bold">
@@ -678,7 +728,12 @@ const Checkout = () => {
               </div>
             )}
             <h3 className="font-serif text-base font-bold text-primary border-b border-beige pb-3 flex items-center justify-between">
-              <span>Order Summary</span>
+              <div className="flex items-center gap-2">
+                <span>Order Summary</span>
+                <span className="text-[11px] font-sans font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                  {totalItemCount} {totalItemCount === 1 ? 'item' : 'items'}
+                </span>
+              </div>
               {isBuyNow && (
                 <span className="text-[10px] font-sans font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full uppercase tracking-wider">
                   Instant Buy
@@ -686,20 +741,107 @@ const Checkout = () => {
               )}
             </h3>
             
-            {/* Products brief list */}
-            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+            {/* Products brief list (editable quantities & removable) */}
+            <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
               {items.map((item, idx) => {
-                const pId = item.product._id || item.product.id || idx;
-                const imgSrc = (item.product.images && item.product.images[0]) || item.product.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800';
+                const pId = item.product?._id || item.product?.id || idx;
+                const isPet = Boolean(
+                  item.product?.itemType !== 'product' && (
+                    item.product?.isPet ||
+                    item.product?.itemType === 'pet' ||
+                    item.product?.itemType === 'adoption' ||
+                    item.product?.breed
+                  )
+                );
+                const maxStock = getCheckoutItemStock(item);
+                const targetSlugOrId = item.product?.slug || item.product?._id || item.product?.id || pId;
+                const detailPath = isPet ? `/pets/${targetSlugOrId}` : `/product/${targetSlugOrId}`;
+                const imgSrc = (item.product?.images && item.product.images[0]) || item.product?.image || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=800';
+                const unitPrice = item.product?.discountPrice ?? item.product?.discount_price ?? item.product?.price ?? 0;
+
+                const handleQtyDelta = (delta) => {
+                  const nextQty = (Number(item.quantity) || 1) + delta;
+                  if (nextQty <= 0) {
+                    if (isBuyNow) {
+                      navigate('/shop');
+                    } else {
+                      dispatch(removeFromCartAPI(pId));
+                    }
+                    return;
+                  }
+                  if (nextQty > maxStock) {
+                    toast.error(`Only ${maxStock} unit${maxStock === 1 ? '' : 's'} available in stock.`);
+                    return;
+                  }
+                  if (isBuyNow) {
+                    setBuyNowQtyOverride(nextQty);
+                    try {
+                      const updated = { ...item, quantity: nextQty };
+                      sessionStorage.setItem('joshpetshub_buynow_item', JSON.stringify(updated));
+                    } catch (_) {}
+                  } else {
+                    dispatch(updateCartQuantityAPI({ productId: pId, quantity: nextQty }));
+                  }
+                };
+
                 return (
-                  <div key={pId} className="flex gap-3 text-xs">
-                    <img src={imgSrc} alt={item.product.name} className="w-12 h-12 object-cover bg-gray-50 border border-beige" />
-                    <div className="flex-grow">
-                      <p className="font-semibold text-primary truncate max-w-[150px]">{item.product.name}</p>
-                      <p className="text-gray-400">Qty: {item.quantity}</p>
+                  <div key={pId} className="flex items-start gap-3 text-xs pb-2.5 border-b border-gray-100 last:border-b-0 last:pb-0">
+                    <Link
+                      to={detailPath}
+                      className="shrink-0 hover:opacity-90 transition block"
+                      title="View product details"
+                    >
+                      <img src={imgSrc} alt={item.product?.name} className="w-12 h-12 object-cover bg-gray-50 border border-beige rounded-md" />
+                    </Link>
+                    <div className="flex-grow min-w-0 space-y-1.5">
+                      <Link
+                        to={detailPath}
+                        className="font-semibold text-primary hover:text-accent transition truncate block max-w-[165px]"
+                        title={item.product?.name || 'View product details'}
+                      >
+                        {item.product?.name}
+                      </Link>
+                      <div className="flex items-center gap-2">
+                        {!isPet ? (
+                          <div className="inline-flex items-center border border-beige rounded-md bg-gray-50">
+                            <button
+                              type="button"
+                              onClick={() => handleQtyDelta(-1)}
+                              className="p-1 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-l-md cursor-pointer"
+                              title={item.quantity <= 1 ? 'Remove item' : 'Decrease quantity'}
+                            >
+                              <Minus size={11} />
+                            </button>
+                            <span className="px-2 text-[11px] font-bold text-primary min-w-[20px] text-center">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleQtyDelta(1)}
+                              disabled={item.quantity >= maxStock}
+                              className="p-1 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-r-md cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                              title="Increase quantity"
+                            >
+                              <Plus size={11} />
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-gray-400">Qty: {item.quantity}</span>
+                        )}
+                        {!isBuyNow && (
+                          <button
+                            type="button"
+                            onClick={() => dispatch(removeFromCartAPI(pId))}
+                            className="p-1 text-gray-400 hover:text-rose-600 transition cursor-pointer"
+                            title="Remove from order"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <span className="font-bold text-primary">
-                      ₹{(item.product.discountPrice || item.product.price) * item.quantity}
+                    <span className="font-bold text-primary shrink-0 lining-nums tabular-nums">
+                      ₹{unitPrice * item.quantity}
                     </span>
                   </div>
                 );

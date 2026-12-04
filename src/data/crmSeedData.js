@@ -56,18 +56,6 @@ export const SEED_CRM_DEPARTMENTS = [
 export const SEED_CRM_DESIGNATIONS = [
   // 1. CRM Operations
   {
-    id: "desig_crm_admin",
-    departmentId: "dept_crm_ops",
-    department: "CRM Operations & Administration",
-    name: "CRM Administrator",
-    slug: "crm_administrator",
-    category: "Employee Designation",
-    reportingTo: "CRM Admin / Operations Head",
-    isHead: false,
-    status: "Active",
-    permissions: { manage_staff: true, view_customers: true, manage_customers: true, view_orders: true, view_bookings: true, manage_tasks: true }
-  },
-  {
     id: "desig_ops_coord",
     departmentId: "dept_crm_ops",
     department: "CRM Operations & Administration",
@@ -92,19 +80,7 @@ export const SEED_CRM_DESIGNATIONS = [
     permissions: { view_customers: true, manage_tasks: true }
   },
 
-  // 2. Customer Support Department (Strict Hierarchy: Manager -> Team Lead -> Executives)
-  {
-    id: "desig_support_team_lead",
-    departmentId: "dept_support",
-    department: "Customer Support",
-    name: "Customer Support Team Lead",
-    slug: "customer_support_team_lead",
-    category: "Employee Designation",
-    reportingTo: "Customer Support Manager",
-    isHead: false,
-    status: "Active",
-    permissions: { view_tickets: true, manage_tickets: true, view_customers: true, manage_tasks: true, delegate_tasks: true }
-  },
+  // 2. Customer Support Department (Manager -> Executives)
   {
     id: "desig_cust_support_exec",
     departmentId: "dept_support",
@@ -112,7 +88,7 @@ export const SEED_CRM_DESIGNATIONS = [
     name: "Customer Support Executive",
     slug: "customer_support_executive",
     category: "Employee Designation",
-    reportingTo: "Customer Support Team Lead",
+    reportingTo: "Customer Support Manager",
     isHead: false,
     status: "Active",
     permissions: { view_tickets: true, manage_tickets: true, view_customers: true, update_assigned_tasks: true }
@@ -124,7 +100,7 @@ export const SEED_CRM_DESIGNATIONS = [
     name: "Email Support Executive",
     slug: "email_support_executive",
     category: "Employee Designation",
-    reportingTo: "Customer Support Team Lead",
+    reportingTo: "Customer Support Manager",
     isHead: false,
     status: "Active",
     permissions: { view_tickets: true, manage_tickets: true, view_customers: true, update_assigned_tasks: true }
@@ -136,7 +112,7 @@ export const SEED_CRM_DESIGNATIONS = [
     name: "Call Support Executive",
     slug: "call_support_executive",
     category: "Employee Designation",
-    reportingTo: "Customer Support Team Lead",
+    reportingTo: "Customer Support Manager",
     isHead: false,
     status: "Active",
     permissions: { view_tickets: true, manage_tickets: true, view_customers: true, update_assigned_tasks: true }
@@ -655,20 +631,6 @@ export const SEED_CRM_ROLES = [
 export const SEED_CRM_STAFF = [
   // 1. CRM Operations
   {
-    id: "crm_usr_admin_01",
-    name: "Pooja Sharma",
-    email: "admin.crm@joshpetshub.com",
-    password: "CrmAdmin@123",
-    phone: "+91 98765 43210",
-    roleId: "crm_role_admin",
-    roleName: "CRM Admin / Operations Head",
-    department: "CRM Operations & Administration",
-    designationName: "Operations Head",
-    isActive: true,
-    lastLogin: "2026-11-18T03:56:13.238Z",
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
-  {
     id: "crm_usr_admin_02",
     name: "Vikram Malhotra",
     email: "vikram.ops@joshpetshub.com",
@@ -712,23 +674,6 @@ export const SEED_CRM_STAFF = [
     isHead: true,
     isActive: true,
     lastLogin: "2026-11-21T02:34:15.582Z",
-    createdAt: "2026-11-17T06:00:00.000Z"
-  },
-  {
-    id: "crm_usr_support_lead",
-    name: "Arun Patel",
-    email: "support.lead@joshpetshub.com",
-    password: "CrmTeamLead@123",
-    phone: "+91 98451 22335",
-    roleId: "desig_support_team_lead",
-    roleName: "Customer Support Team Lead",
-    department: "Customer Support",
-    designationId: "desig_support_team_lead",
-    designationName: "Customer Support Team Lead",
-    reportingManagerId: "crm_usr_support_02",
-    isHead: false,
-    isActive: true,
-    lastLogin: "2026-11-21T07:15:00.000Z",
     createdAt: "2026-11-17T06:00:00.000Z"
   },
   {

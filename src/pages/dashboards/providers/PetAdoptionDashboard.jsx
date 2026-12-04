@@ -818,7 +818,6 @@ const PetAdoptionDashboard = ({
         govtProofType: 'AWBI & NGO Certified Sanctuary',
         govtProofNumber: awbiNumber,
         govtProofDoc: awbiDocUrl,
-        verificationStatus: 'Verified',
         shelterCapacity: Number(shelterCapacity),
         bio: shelterBio
       };
