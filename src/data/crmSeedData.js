@@ -177,19 +177,7 @@ export const SEED_CRM_DESIGNATIONS = [
     isHead: false,
     status: "Active",
     permissions: { view_leads: true, manage_leads: true, manage_tasks: true }
-  },
-
-  // Deprecated roles per Phase 1
-  { id: "desig_deprec_dept_sup", department: "CRM Operations & Administration", name: "Department Supervisor", slug: "department_supervisor", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_rep_exec", department: "CRM Operations & Administration", name: "Reporting Executive", slug: "reporting_executive", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_comp_exec", department: "Customer Support", name: "Complaint Resolution Executive", slug: "complaint_resolution_executive", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_sched_exec", department: "Service Operations", name: "Service Scheduling Executive", slug: "service_scheduling_executive", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_book_coord", department: "Service Operations", name: "Booking Coordinator", slug: "booking_coordinator", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_bill_exec", department: "Finance & Accounts", name: "Billing Executive", slug: "billing_executive", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_soc_med", department: "Marketing & Growth", name: "Social Media Executive", slug: "social_media_executive", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_seo_exec", department: "Marketing & Growth", name: "SEO Executive", slug: "seo_executive", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_email_mkt", department: "Marketing & Growth", name: "Email Marketing Executive", slug: "email_marketing_executive", status: "Deprecated", permissions: {} },
-  { id: "desig_deprec_content_mkt", department: "Marketing & Growth", name: "Content Marketing Executive", slug: "content_marketing_executive", status: "Deprecated", permissions: {} }
+  }
 ];
 
 export const SEED_CRM_ROLES = [

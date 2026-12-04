@@ -26,12 +26,23 @@ const SuperAdminEmployeesView = ({ mode = 'employees' }) => {
       return SEED_CRM_STAFF;
     }
   });
+  const filterActiveRoles = (list = []) =>
+    (Array.isArray(list) ? list : []).filter(
+      (r) =>
+        r &&
+        r.id &&
+        String(r.status || '').toLowerCase() !== 'deprecated' &&
+        !String(r.id).startsWith('desig_deprec_') &&
+        r.id !== 'desig_support_team_lead'
+    );
+
   const [rolesList, setRolesList] = useState(() => {
     try {
       const cached = JSON.parse(localStorage.getItem('joshpetshub_crm_roles') || 'null');
-      return Array.isArray(cached) && cached.length > 0 ? cached : [...SEED_CRM_ROLES, ...SEED_CRM_DESIGNATIONS];
+      const raw = Array.isArray(cached) && cached.length > 0 ? cached : [...SEED_CRM_ROLES, ...SEED_CRM_DESIGNATIONS];
+      return filterActiveRoles(raw);
     } catch (_) {
-      return [...SEED_CRM_ROLES, ...SEED_CRM_DESIGNATIONS];
+      return filterActiveRoles([...SEED_CRM_ROLES, ...SEED_CRM_DESIGNATIONS]);
     }
   });
   const [loading, setLoading] = useState(false);
@@ -213,8 +224,9 @@ const SuperAdminEmployeesView = ({ mode = 'employees' }) => {
         try { localStorage.setItem('joshpetshub_crm_staff', JSON.stringify(staffRes.staff)); } catch (_) {}
       }
       if (rolesRes?.success && Array.isArray(rolesRes.roles)) {
-        setRolesList(rolesRes.roles);
-        try { localStorage.setItem('joshpetshub_crm_roles', JSON.stringify(rolesRes.roles)); } catch (_) {}
+        const cleanRoles = filterActiveRoles(rolesRes.roles);
+        setRolesList(cleanRoles);
+        try { localStorage.setItem('joshpetshub_crm_roles', JSON.stringify(cleanRoles)); } catch (_) {}
       }
     } finally {
       setLoading(false);
@@ -229,8 +241,8 @@ const SuperAdminEmployeesView = ({ mode = 'employees' }) => {
   const groupedRoles = useMemo(() => {
     const groups = {};
     const seenIds = new Set();
-    rolesList.forEach((r) => {
-      if (!r || !r.id || seenIds.has(r.id)) return;
+    filterActiveRoles(rolesList).forEach((r) => {
+      if (seenIds.has(r.id)) return;
       seenIds.add(r.id);
       const dept = r.department || 'General Operations';
       if (!groups[dept]) groups[dept] = [];
