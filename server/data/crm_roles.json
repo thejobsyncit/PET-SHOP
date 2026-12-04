@@ -216,39 +216,6 @@
     "createdAt": "2026-11-17T06:00:00.000Z"
   },
   {
-    "id": "crm_role_ecommerce",
-    "name": "E-commerce Manager",
-    "slug": "ecommerce_manager",
-    "description": "[DEPRECATED] Order fulfillment pipeline now managed under Service Operations and central inventory.",
-    "department": "CRM Operations & Administration",
-    "color": "#D97706",
-    "isSystem": false,
-    "status": "Deprecated",
-    "isActive": false,
-    "permissions": {
-      "view_orders": true,
-      "manage_orders": true,
-      "manage_tasks": true
-    },
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
-    "id": "crm_role_technical_support",
-    "name": "Technical Support Manager",
-    "slug": "technical_support_manager",
-    "description": "[DEPRECATED] Technical support and platform uptime now monitored at executive infrastructure level.",
-    "department": "CRM Operations & Administration",
-    "color": "#475569",
-    "isSystem": false,
-    "status": "Deprecated",
-    "isActive": false,
-    "permissions": {
-      "view_tech": true,
-      "manage_tech": true
-    },
-    "createdAt": "2026-11-17T06:00:00.000Z"
-  },
-  {
     "id": "desig_crm_admin",
     "name": "Admin",
     "slug": "admin",
