@@ -3,8 +3,9 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  oxc: mode === 'production' ? { drop: { console: true, debugger: true } } : undefined,
   server: {
     proxy: {
       '/uploads': {
@@ -19,6 +20,8 @@ export default defineConfig({
     }
   },
   build: {
+    sourcemap: false,
+    minify: true,
     cssCodeSplit: true,
     chunkSizeWarningLimit: 600,
     rollupOptions: {
@@ -43,4 +46,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))
