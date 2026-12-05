@@ -38,6 +38,7 @@ import announcementRoutes from './routes/announcementRoutes.js';
 import crmRoutes from './routes/crmRoutes.js';
 import locationRoutes from './routes/locationRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import hrRoutes from './routes/hrRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -172,6 +173,7 @@ app.use('/api/announcements', announcementRoutes);
 app.use('/api/crm', crmRoutes);
 app.use('/api/location', locationRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/hr', hrRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {

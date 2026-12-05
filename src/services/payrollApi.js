@@ -1,6 +1,10 @@
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? 'https://pet-shop-server-ten.vercel.app/api' : 'http://localhost:5001/api');
+
 export const PAYROLL_API_URL =
   import.meta.env.VITE_PAYROLL_API_URL ||
-  `${import.meta.env.VITE_HR_API_URL || 'http://localhost:5002/api/hr'}/payroll`;
+  `${(import.meta.env.VITE_HR_API_URL || `${API_BASE_URL.replace(/\/+$/, '')}/hr`).replace(/\/+$/, '')}/payroll`;
 
 const getAuthHeaders = () => {
   try {

@@ -1,5 +1,17 @@
 [
   {
+    "id": "att_crm_usr_mktg_07_2026-12-05",
+    "staffId": "crm_usr_mktg_07",
+    "name": "Ananya Sen",
+    "email": "marketing.mgr@joshpetshub.com",
+    "roleName": "Marketing Manager",
+    "department": "Marketing & Growth",
+    "date": "2026-12-05",
+    "loginTime": "2026-12-05T02:08:08.581Z",
+    "logoutTime": null,
+    "status": "Present"
+  },
+  {
     "id": "att_crm_usr_qual_08_2026-12-04",
     "staffId": "crm_usr_qual_08",
     "name": "Dr. Suresh Reddy",

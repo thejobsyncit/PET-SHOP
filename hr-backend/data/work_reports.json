@@ -1,5 +1,22 @@
 [
   {
+    "id": "wr_1796446654360_idyg",
+    "staffId": "crm_usr_mktg_07",
+    "name": "Ananya Sen",
+    "email": "marketing.mgr@joshpetshub.com",
+    "roleName": "Marketing Manager",
+    "department": "Marketing & Growth",
+    "date": "2026-12-05",
+    "title": "Ananya Sen Daily Work Report",
+    "reportText": "is this working",
+    "hoursLogged": 2.8,
+    "status": "Pending Review",
+    "reviewNote": "",
+    "reviewedBy": null,
+    "reviewedAt": null,
+    "submittedAt": "2026-12-05T04:57:34.360Z"
+  },
+  {
     "id": "wr_1796127002012_o9r5",
     "staffId": "crm_usr_mktg_07",
     "name": "Ananya Sen",
